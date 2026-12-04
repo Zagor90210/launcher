@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1e1b4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Elchy08 Sudoku</title>
+<style>
+:root{--bg1:#1e1b4b;--bg2:#4c1d95;--pink:#f472b6;--teal:#2dd4bf;--amber:#fbbf24;--ink:#1e1b4b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+  background:linear-gradient(160deg,var(--bg1),var(--bg2) 65%,#831843);background-attachment:fixed;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+/* watermark Elchy08 preko cijelog ekrana */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.08;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='150'%3E%3Ctext x='115' y='80' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='32' fill='white' transform='rotate(-25 115 75)'%3EElchy08%3C/text%3E%3C/svg%3E")}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.screen{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+
+.brand{display:inline-flex;align-items:baseline;font-weight:900;letter-spacing:-.5px;line-height:1}
+.brand span{background:linear-gradient(90deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand b{background:var(--pink);color:#fff;border-radius:9px;padding:1px 7px;margin-left:4px;font-size:.78em;transform:rotate(-5deg);display:inline-block}
+.brand.big{font-size:46px}
+.brand.sm{font-size:17px}
+
+.hero{text-align:center;padding:14px 0 10px}
+.hero p{margin:8px 0 12px;color:#ddd6fe;font-size:14px}
+.score{display:inline-block;background:rgba(255,255,255,.12);border-radius:20px;padding:6px 16px;font-size:15px}
+.score b{color:var(--amber);font-size:19px}
+.resume{width:100%;background:linear-gradient(90deg,var(--teal),#38bdf8);color:#083344;font-weight:800;font-size:16px;border-radius:16px;padding:14px;margin:6px 0 12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.list{display:flex;flex-direction:column;gap:9px}
+.lv{display:flex;align-items:center;gap:12px;text-align:left;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;width:100%}
+.lv:active{background:rgba(255,255,255,.2)}
+.lvn{flex:none;width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--pink),#a78bfa);display:grid;place-items:center;font-weight:900;font-size:20px}
+.lvt{flex:1;min-width:0}
+.lvt b{display:block;font-size:15px}
+.lvt small{display:block;color:#c4b5fd;font-size:12px;margin-top:2px}
+.lvp{flex:none;text-align:right;font-size:12px;color:#c4b5fd}
+.lvp span{display:inline-block;background:var(--amber);color:#422006;font-weight:800;border-radius:10px;padding:2px 9px;font-size:13px}
+.lvp em{display:block;font-style:normal;margin-top:4px}
+.foot{text-align:center;color:#a78bfa;font-size:12px;margin:18px 0 4px}
+
+#game{--w:max(250px,min(94vw,440px,calc(100vh - 300px)))}
+.gbar{display:flex;align-items:center;gap:10px}
+.gbar .ib{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);font-size:20px}
+.gtitle{flex:1;min-width:0;text-align:center}
+.gtitle b{display:block;font-size:15px}
+.gtitle small{color:#c4b5fd;font-size:11.5px}
+.timer{flex:none;min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-weight:800;font-size:16px;background:rgba(0,0,0,.25);border-radius:10px;padding:8px 6px}
+.rule{width:var(--w);margin:8px auto 6px;font-size:12.5px;line-height:1.35;color:#e9e5ff;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rule.open{-webkit-line-clamp:unset;display:block}
+#boardWrap{display:flex;justify-content:center;margin:6px 0 12px}
+#board{position:relative;width:var(--w);height:var(--w);display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
+  background:#fff;border:3px solid #111827;border-radius:6px;color:#111827;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#board::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;opacity:.1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='96'%3E%3Ctext x='75' y='54' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='21' fill='%231e1b4b' transform='rotate(-25 75 48)'%3EElchy08%3C/text%3E%3C/svg%3E")}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;
+  border-right:1px solid #9ca3af;border-bottom:1px solid #9ca3af;background:#fff;
+  font-size:calc(var(--w) / var(--n) * .56);line-height:1;cursor:pointer}
+.cell.rt{border-right:3px solid #111827}
+.cell.bt{border-bottom:3px solid #111827}
+.cell.lc{border-right-width:0}
+.cell.lr{border-bottom-width:0}
+.cell.dg{background:#fbcfe8}
+.cell.ev{background:#cbd0dc}
+.cell::before{content:"";position:absolute;inset:0;pointer-events:none}
+.cell.peer::before{background:rgba(99,102,241,.13)}
+.cell.same::before{background:rgba(236,72,153,.26)}
+.cell.sel::before{background:rgba(251,191,36,.62)}
+.cell.bad::before{background:rgba(239,68,68,.25)}
+.cell.wrong::before{background:rgba(239,68,68,.5)}
+.cell .v{position:relative;z-index:1}
+.cell.g .v{font-weight:900;color:#111827}
+.cell.u .v{font-weight:600;color:#4338ca}
+.cell.h .v{font-weight:800;color:#0d9488}
+.cell.bad .v{color:#dc2626}
+.notes{position:absolute;inset:2px;display:grid;grid-auto-rows:1fr;z-index:1;font-size:calc(var(--w) / var(--n) * .2);color:#4b5563;font-weight:700}
+.notes i{font-style:normal;display:flex;align-items:center;justify-content:center}
+.bar-r,.bar-b{position:absolute;background:#475569;border-radius:4px;z-index:5;pointer-events:none}
+.bar-r{right:-4px;top:22%;width:7px;height:56%}
+.bar-b{bottom:-4px;left:22%;height:7px;width:56%}
+
+#pad{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px;width:var(--w);margin:0 auto 10px}
+#pad button{position:relative;height:calc(var(--w) / var(--n) * .95);min-height:44px;max-height:58px;border-radius:12px;background:#fff;color:var(--ink);font-size:22px;font-weight:800;box-shadow:0 3px 0 #a5b4fc;padding:0}
+#pad button:active{transform:translateY(2px);box-shadow:0 1px 0 #a5b4fc}
+#pad button.done{opacity:.35}
+#pad button small{position:absolute;top:2px;right:5px;font-size:10px;color:#6366f1;font-weight:700}
+#tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:var(--w);margin:0 auto}
+#tools button{background:rgba(255,255,255,.13);border-radius:12px;padding:7px 0 6px;font-size:19px;line-height:1.1}
+#tools button small{display:block;font-size:10.5px;color:#ddd6fe;margin-top:3px}
+#tools button.on{background:var(--pink)}
+#tools button.on small{color:#fff}
+#tools button:active{background:rgba(255,255,255,.28)}
+
+.modal{position:fixed;inset:0;z-index:40;background:rgba(15,10,50,.78);display:grid;place-items:center;padding:20px}
+.card{width:100%;max-width:340px;background:linear-gradient(160deg,#312e81,#6d28d9);border-radius:24px;padding:22px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.card h2{margin:6px 0 2px;font-size:26px}
+.stars{font-size:36px;letter-spacing:4px}
+.card p{margin:4px 0;color:#e9e5ff}
+.card .pts{display:inline-block;background:var(--amber);color:#422006;font-weight:900;border-radius:14px;padding:5px 16px;font-size:20px;margin:8px 0 14px}
+.card button{display:block;width:100%;border-radius:14px;padding:13px;font-weight:800;font-size:15px;margin-top:8px;background:#fff;color:var(--ink)}
+.card button.pri{background:linear-gradient(90deg,var(--teal),#38bdf8);color:#083344}
+.busy{position:fixed;inset:0;z-index:45;background:rgba(15,10,50,.8);display:grid;place-items:center;font-weight:800;font-size:18px}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:#111827;color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;max-width:88vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.cf{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+
+<div id="home" class="screen"></div>
+
+<div id="game" class="screen hidden">
+  <div class="gbar">
+    <button class="ib" id="back" aria-label="Izbornik">‹</button>
+    <div class="gtitle"><b id="gname"></b><small id="gsub"></small></div>
+    <div class="timer" id="timer">00:00</div>
+    <button class="ib" id="again" aria-label="Novi zadatak">↻</button>
+  </div>
+  <div class="rule" id="rule"></div>
+  <div id="boardWrap"><div id="board"></div></div>
+  <div id="pad"></div>
+  <div id="tools">
+    <button data-t="undo">↩<small>Poništi</small></button>
+    <button data-t="notes" id="tNotes">✏️<small>Bilješke</small></button>
+    <button data-t="erase">⌫<small>Briši</small></button>
+    <button data-t="hint">💡<small>Savjet</small></button>
+    <button data-t="check">✓<small>Provjeri</small></button>
+  </div>
+  <div class="foot"><span class="brand sm"><span>Elchy</span><b>08</b></span></div>
+</div>
+
+<script>
+// ==== GENERATOR ====
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,rnd){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function pc(x){let c=0;while(x){x&=x-1;c++}return c}
+
+const LEVELS=[
+{id:1,pts:4,n:4,kind:'plain',clues:6,short:'4×4 · retci i stupci',rule:'Upiši brojeve od 1 do 4 tako da se isti broj ne javlja ni u jednom retku ni u stupcu.'},
+{id:2,pts:5,n:4,kind:'box',box:[2,2],clues:5,short:'4×4 · okvir 2×2',rule:'Upiši brojeve od 1 do 4 tako da se isti broj ne javlja ni u jednom retku, stupcu i posebno označenom liku 2×2.'},
+{id:3,pts:6,n:4,kind:'box',box:[2,2],diag:true,clues:4,short:'4×4 · okvir + dijagonale',rule:'Brojevi 1–4: bez ponavljanja u retku, stupcu, liku 2×2 te na obje dijagonale (obojena polja).'},
+{id:4,pts:7,n:5,kind:'jigsaw',clues:9,short:'5×5 · neobični likovi',rule:'Brojevi 1–5: bez ponavljanja u retku, stupcu i posebno označenom liku (omeđen debelom crtom).'},
+{id:5,pts:8,n:6,kind:'parity',box:[2,3],clues:6,short:'6×6 · par – nepar',rule:'Par–nepar sudoku: uz uobičajeno razlikovanje brojeva u retku, stupcu i liku 2×3, u siva polja upisuju se parni, a u bijela neparni brojevi.'},
+{id:6,pts:9,n:5,kind:'plain',diag:true,clues:6,short:'5×5 · dijagonale',rule:'Brojevi 1–5: bez ponavljanja u retku, stupcu te na obje dijagonale (obojena polja).'},
+{id:7,pts:10,n:6,kind:'box',box:[2,3],clues:12,short:'6×6 · okvir 2×3',rule:'Brojevi 1–6: bez ponavljanja u retku, stupcu i posebno označenom liku 2×3.'},
+{id:8,pts:12,n:6,kind:'jigsaw',clues:12,short:'6×6 · neobični likovi',rule:'Brojevi 1–6: bez ponavljanja u retku, stupcu i posebno označenom liku (omeđen debelom crtom).'},
+{id:9,pts:12,n:6,kind:'box',box:[2,3],diag:true,clues:9,short:'6×6 · 2×3 + dijagonale',rule:'Brojevi 1–6: bez ponavljanja u retku, stupcu, liku 2×3 te na obje dijagonale.'},
+{id:10,pts:15,n:6,kind:'adjacent',box:[2,3],clues:3,short:'6×6 · susjedni sudoku',rule:'Susjedni sudoku: između svaka dva susjedna broja (razlika 1) ucrtana je pregrada. Gdje pregrade nema, brojevi nisu susjedni. Brojevi 1 i 6 se ne smatraju susjednima.'},
+{id:11,pts:20,n:9,kind:'box',box:[3,3],clues:34,short:'9×9 · klasični',rule:'Klasični sudoku: brojevi 1–9, bez ponavljanja u retku, stupcu i okviru 3×3.'},
+{id:12,pts:25,n:9,kind:'box',box:[3,3],diag:true,clues:26,short:'9×9 · klasični + dijagonale',rule:'Brojevi 1–9: bez ponavljanja u retku, stupcu, okviru 3×3 te na obje dijagonale.'}
+];
+
+function groupsFor(L,reg){
+  const n=L.n,g=[];
+  for(let r=0;r<n;r++)g.push(Array.from({length:n},(_,c)=>r*n+c));
+  for(let c=0;c<n;c++)g.push(Array.from({length:n},(_,r)=>r*n+c));
+  if(reg){const m=new Map();reg.forEach((k,i)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(i)});m.forEach(a=>g.push(a));}
+  if(L.diag){g.push(Array.from({length:n},(_,i)=>i*n+i));g.push(Array.from({length:n},(_,i)=>i*n+(n-1-i)));}
+  return g;
+}
+function diagMask(L){const n=L.n,m=new Array(n*n).fill(false);if(L.diag)for(let i=0;i<n;i++){m[i*n+i]=true;m[i*n+(n-1-i)]=true;}return m;}
+
+function genJigsaw(n,rnd){
+  const N=n*n;
+  for(let att=0;att<400;att++){
+    const reg=new Array(N).fill(-1),size=new Array(n).fill(0);
+    const cells=shuffle([...Array(N).keys()],rnd);
+    for(let k=0;k<n;k++){reg[cells[k]]=k;size[k]=1;}
+    let left=N-n,stuck=false;
+    while(left>0){
+      const ks=shuffle([...Array(n).keys()].filter(k=>size[k]<n),rnd).sort((a,b)=>size[a]-size[b]);
+      let moved=false;
+      for(const k of ks){
+        const fr=[];
+        for(let i=0;i<N;i++){
+          if(reg[i]!==k)continue;
+          const r=(i/n)|0,c=i%n;
+          if(r>0&&reg[i-n]<0)fr.push(i-n);
+          if(r<n-1&&reg[i+n]<0)fr.push(i+n);
+          if(c>0&&reg[i-1]<0)fr.push(i-1);
+          if(c<n-1&&reg[i+1]<0)fr.push(i+1);
+        }
+        if(fr.length){const j=fr[Math.floor(rnd()*fr.length)];reg[j]=k;size[k]++;left--;moved=true;break;}
+      }
+      if(!moved){stuck=true;break;}
+    }
+    if(!stuck)return reg;
+  }
+  return null;
+}
+
+function makeP(n,groups){
+  const N=n*n,sets=Array.from({length:N},()=>new Set());
+  for(const g of groups)for(const a of g)for(const b of g)if(a!==b)sets[a].add(b);
+  let ODD=0,EVEN=0;
+  for(let v=1;v<=n;v++){if(v%2)ODD|=1<<(v-1);else EVEN|=1<<(v-1);}
+  const CONS=[0];
+  for(let u=1;u<=n;u++){let m=0;if(u>1)m|=1<<(u-2);if(u<n)m|=1<<u;CONS[u]=m;}
+  return {n,N,groups,peers:sets.map(s=>[...s]),full:(1<<n)-1,ODD,EVEN,CONS,parity:null,adjN:null};
+}
+
+function solve(P,grid,limit,rnd,maxNodes){
+  const n=P.n,N=P.N,g=grid.slice();
+  let count=0,first=null,nodes=0,aborted=false;
+  const cand=i=>{
+    let m=P.full;
+    if(P.parity)m&=P.parity[i]===1?P.ODD:P.EVEN;
+    const pe=P.peers[i];
+    for(let k=0;k<pe.length;k++){const v=g[pe[k]];if(v)m&=~(1<<(v-1));}
+    if(P.adjN){const a=P.adjN[i];for(let k=0;k<a.length;k++){const u=g[a[k][0]];if(u)m&=a[k][1]?P.CONS[u]:~P.CONS[u];}}
+    return m&P.full;
+  };
+  const rec=()=>{
+    if(count>=limit||aborted)return;
+    if(++nodes>maxNodes){aborted=true;return;}
+    let best=-1,bm=0,bc=99;
+    for(let i=0;i<N;i++){
+      if(g[i])continue;
+      const m=cand(i),c=pc(m);
+      if(c===0)return;
+      if(c<bc){bc=c;best=i;bm=m;if(c===1)break;}
+    }
+    if(best<0){count++;if(!first)first=g.slice();return;}
+    const vals=[];for(let v=1;v<=n;v++)if((bm>>(v-1))&1)vals.push(v);
+    if(rnd)shuffle(vals,rnd);
+    for(const v of vals){g[best]=v;rec();g[best]=0;if(count>=limit||aborted)return;}
+  };
+  rec();
+  return {count,first,aborted};
+}
+
+function generate(L,seed){
+  const rnd=mulberry32(seed),n=L.n,N=n*n;
+  for(let att=0;att<60;att++){
+    let reg=null;
+    if(L.kind==='jigsaw'){reg=genJigsaw(n,rnd);if(!reg)continue;}
+    else if(L.box){const[br,bc]=L.box;reg=[];for(let i=0;i<N;i++){const r=(i/n)|0,c=i%n;reg.push(Math.floor(r/br)*(n/bc)+Math.floor(c/bc));}}
+    const P=makeP(n,groupsFor(L,reg));
+    const s=solve(P,new Array(N).fill(0),1,rnd,20000);
+    if(!s.first)continue;
+    const sol=s.first;
+    let parity=null,edges=null,barR=null,barB=null;
+    if(L.kind==='parity'){parity=sol.map(v=>v%2===0?2:1);P.parity=parity;}
+    if(L.kind==='adjacent'){
+      edges=[];barR=new Array(N).fill(false);barB=new Array(N).fill(false);
+      P.adjN=Array.from({length:N},()=>[]);
+      for(let i=0;i<N;i++){
+        const r=(i/n)|0,c=i%n;
+        if(c<n-1){const bar=Math.abs(sol[i]-sol[i+1])===1;edges.push([i,i+1,bar]);barR[i]=bar;P.adjN[i].push([i+1,bar]);P.adjN[i+1].push([i,bar]);}
+        if(r<n-1){const bar=Math.abs(sol[i]-sol[i+n])===1;edges.push([i,i+n,bar]);barB[i]=bar;P.adjN[i].push([i+n,bar]);P.adjN[i+n].push([i,bar]);}
+      }
+    }
+    const given=sol.slice();let clues=N;
+    const order=shuffle([...Array(N).keys()],rnd);
+    for(const i of order){
+      if(clues<=L.clues)break;
+      const keep=given[i];given[i]=0;
+      const rr=solve(P,given,2,null,30000);
+      if(rr.count!==1||rr.aborted)given[i]=keep;else clues--;
+    }
+    return {n,N,sol,given,reg:L.kind==='plain'?null:reg,P,parity,edges,barR,barB,diag:diagMask(L)};
+  }
+  return null;
+}
+// ==== /GENERATOR ====
+
+const $=s=>document.querySelector(s);
+const store={
+  get(k,d){try{const v=localStorage.getItem('elchy08_'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('elchy08_'+k,JSON.stringify(v))}catch(e){}},
+  del(k){try{localStorage.removeItem('elchy08_'+k)}catch(e){}}
+};
+const LV=id=>LEVELS.find(l=>l.id===id);
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+
+let G=null;
+
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2600);
+}
+function busy(on){
+  let b=$('#busy');
+  if(on&&!b){b=document.createElement('div');b.id='busy';b.className='busy';b.textContent='Pripremam zadatak… ✨';document.body.appendChild(b);}
+  if(!on&&b)b.remove();
+}
+function show(which){
+  $('#home').classList.toggle('hidden',which!=='home');
+  $('#game').classList.toggle('hidden',which!=='game');
+  window.scrollTo(0,0);
+}
+
+function renderHome(){
+  const st=store.get('stats',{total:0,lv:{}});
+  const cur=store.get('cur',null);
+  let h=`<div class="hero"><div class="brand big"><span>Elchy</span><b>08</b></div>
+    <p>Sudoku trening za prvenstvo 🏆</p>
+    <div class="score">⭐ <b>${st.total}</b> bodova</div></div>`;
+  if(cur&&LV(cur.lv))h+=`<button class="resume" id="resume">▶ Nastavi igru: razina ${cur.lv} · ${fmt(cur.elapsed||0)}</button>`;
+  h+='<div class="list">';
+  for(const L of LEVELS){
+    const s=st.lv[L.id];
+    h+=`<button class="lv" data-id="${L.id}"><div class="lvn">${L.id}</div>
+      <div class="lvt"><b>${L.short}</b><small>${L.n===9?'Majstorska razina':L.id<=3?'Zagrijavanje':L.id<=7?'Natjecateljska':'Teže'}</small></div>
+      <div class="lvp"><span>${L.pts} bod.</span><em>${s?`⏱ ${fmt(s.best)} · ✔${s.solved}`:'—'}</em></div></button>`;
+  }
+  h+=`</div><div class="foot">Sretno na prvenstvu! 🍀<br><span class="brand sm"><span>Elchy</span><b>08</b></span></div>`;
+  $('#home').innerHTML=h;
+}
+
+$('#home').addEventListener('click',e=>{
+  const r=e.target.closest('#resume');
+  if(r){const c=store.get('cur',null);if(c)startGame(LV(c.lv),c.seed,c);return;}
+  const b=e.target.closest('.lv');
+  if(b)startGame(LV(+b.dataset.id),1+Math.floor(Math.random()*99999),null);
+});
+
+function startGame(L,seed,resume){
+  busy(true);
+  setTimeout(()=>{
+    let pz=null,sd=seed;
+    for(let k=0;k<6&&!pz;k++){pz=generate(L,sd);if(!pz)sd++;}
+    busy(false);
+    if(!pz){toast('Ups, zadatak nije generiran. Pokušaj ponovno.');return;}
+    G={L,seed:sd,pz,vals:pz.given.slice(),notes:new Array(pz.N).fill(0),hintCells:new Set(),hints:0,checks:0,elapsed:0,sel:-1,noteMode:false,hist:[],won:false,showErr:true,wrong:new Set()};
+    if(resume&&resume.vals&&resume.vals.length===pz.N){
+      G.vals=resume.vals;G.notes=resume.notes;G.hintCells=new Set(resume.hintCells||[]);G.hints=resume.hints||0;G.checks=resume.checks||0;G.elapsed=resume.elapsed||0;
+    }
+    $('#gname').textContent='Razina '+L.id+' · '+L.short;
+    $('#gsub').textContent='Zadatak #'+G.seed+' · '+L.pts+' bodova';
+    $('#rule').textContent=L.rule;$('#rule').classList.remove('open');
+    $('#timer').textContent=fmt(G.elapsed);
+    $('#tNotes').classList.remove('on');
+    buildPad();show('game');render();save();
+  },40);
+}
+
+function buildPad(){
+  const n=G.pz.n,p=$('#pad');
+  p.style.setProperty('--n',n);
+  let h='';for(let d=1;d<=n;d++)h+=`<button data-d="${d}">${d}<small></small></button>`;
+  p.innerHTML=h;
+}
+
+function save(){
+  if(!G||G.won)return;
+  store.set('cur',{lv:G.L.id,seed:G.seed,vals:G.vals,notes:G.notes,hintCells:[...G.hintCells],hints:G.hints,checks:G.checks,elapsed:G.elapsed});
+}
+
+function conflicts(){
+  const {pz}=G,c=new Set();
+  for(const grp of pz.P.groups){
+    const seen={};
+    for(const i of grp){const v=G.vals[i];if(!v)continue;(seen[v]=seen[v]||[]).push(i);}
+    for(const k in seen)if(seen[k].length>1)seen[k].forEach(i=>c.add(i));
+  }
+  if(pz.parity)for(let i=0;i<pz.N;i++){const v=G.vals[i];if(v&&((v%2===0)!==(pz.parity[i]===2)))c.add(i);}
+  if(pz.edges)for(const[a,b,bar]of pz.edges){const x=G.vals[a],y=G.vals[b];if(x&&y&&((Math.abs(x-y)===1)!==bar)){c.add(a);c.add(b);}}
+  return c;
+}
+
+function render(){
+  const {pz}=G,n=pz.n;
+  const conf=G.showErr?conflicts():new Set();
+  const selv=G.sel>=0?G.vals[G.sel]:0;
+  const peers=G.sel>=0?new Set(pz.P.peers[G.sel]):new Set();
+  const cols=n<=4?2:3;
+  let h='';
+  for(let i=0;i<pz.N;i++){
+    const r=(i/n)|0,c=i%n;
+    let cls='cell';
+    if(pz.reg){
+      if(c<n-1&&pz.reg[i]!==pz.reg[i+1])cls+=' rt';
+      if(r<n-1&&pz.reg[i]!==pz.reg[i+n])cls+=' bt';
+    }
+    if(c===n-1)cls+=' lc';
+    if(r===n-1)cls+=' lr';
+    if(pz.diag[i])cls+=' dg';
+    if(pz.parity&&pz.parity[i]===2)cls+=' ev';
+    if(pz.given[i])cls+=' g';else if(G.hintCells.has(i))cls+=' h';else if(G.vals[i])cls+=' u';
+    if(peers.has(i))cls+=' peer';
+    if(selv&&G.vals[i]===selv&&i!==G.sel)cls+=' same';
+    if(i===G.sel)cls+=' sel';
+    if(conf.has(i))cls+=' bad';
+    if(G.wrong.has(i))cls+=' wrong';
+    let inner='';
+    if(G.vals[i])inner=`<span class="v">${G.vals[i]}</span>`;
+    else if(G.notes[i]){
+      inner=`<div class="notes" style="grid-template-columns:repeat(${cols},1fr)">`;
+      for(let d=1;d<=n;d++)inner+=`<i>${(G.notes[i]>>(d-1))&1?d:''}</i>`;
+      inner+='</div>';
+    }
+    if(pz.barR&&pz.barR[i])inner+='<i class="bar-r"></i>';
+    if(pz.barB&&pz.barB[i])inner+='<i class="bar-b"></i>';
+    h+=`<div class="${cls}" data-i="${i}">${inner}</div>`;
+  }
+  const b=$('#board');b.style.setProperty('--n',n);b.innerHTML=h;
+  // pad brojači
+  const cnt=new Array(n+1).fill(0);G.vals.forEach(v=>{if(v)cnt[v]++;});
+  $('#pad').querySelectorAll('button').forEach(btn=>{
+    const d=+btn.dataset.d,left=n-cnt[d];
+    btn.classList.toggle('done',left<=0);
+    btn.querySelector('small').textContent=left>0?left:'';
+  });
+}
+
+function locked(i){return G.pz.given[i]||G.hintCells.has(i);}
+function pushHist(){G.hist.push({v:G.vals.slice(),n:G.notes.slice()});if(G.hist.length>300)G.hist.shift();}
+
+function place(d){
+  if(!G||G.won||G.sel<0||locked(G.sel))return;
+  const i=G.sel;
+  pushHist();G.wrong.clear();
+  if(G.noteMode){
+    if(G.vals[i])return;
+    G.notes[i]^=(1<<(d-1));
+  }else{
+    if(G.vals[i]===d){G.vals[i]=0;}
+    else{
+      G.vals[i]=d;G.notes[i]=0;
+      for(const p of G.pz.P.peers[i])if(!G.vals[p])G.notes[p]&=~(1<<(d-1));
+    }
+  }
+  render();save();afterPlace();
+}
+function afterPlace(){
+  if(G.vals.every(v=>v)){
+    if(G.vals.every((v,i)=>v===G.pz.sol[i]))win();
+    else toast('Sve je popunjeno, ali negdje ima greška 🔍 Pritisni Provjeri');
+  }
+}
+
+function tool(t){
+  if(!G||G.won)return;
+  if(t==='undo'){const h=G.hist.pop();if(h){G.vals=h.v;G.notes=h.n;G.wrong.clear();render();save();}}
+  else if(t==='notes'){G.noteMode=!G.noteMode;$('#tNotes').classList.toggle('on',G.noteMode);}
+  else if(t==='erase'){
+    if(G.sel<0||locked(G.sel))return;
+    if(!G.vals[G.sel]&&!G.notes[G.sel])return;
+    pushHist();G.vals[G.sel]=0;G.notes[G.sel]=0;G.wrong.clear();render();save();
+  }
+  else if(t==='hint'){
+    let i=G.sel;
+    if(i<0||locked(i)||G.vals[i]===G.pz.sol[i]){
+      const opts=[];for(let k=0;k<G.pz.N;k++)if(G.vals[k]!==G.pz.sol[k])opts.push(k);
+      if(!opts.length)return;
+      i=opts[Math.floor(Math.random()*opts.length)];
+    }
+    pushHist();G.vals[i]=G.pz.sol[i];G.notes[i]=0;G.hintCells.add(i);G.hints++;G.sel=i;G.wrong.clear();
+    toast('Savjet iskorišten: '+G.hints+' (bodovi se smanjuju)');
+    render();save();afterPlace();
+  }
+  else if(t==='check'){
+    G.checks++;G.wrong.clear();
+    for(let k=0;k<G.pz.N;k++)if(G.vals[k]&&G.vals[k]!==G.pz.sol[k])G.wrong.add(k);
+    toast(G.wrong.size?G.wrong.size+' polja nije točno ❌':'Sve upisano je točno ✅');
+    render();
+    if(G.wrong.size)setTimeout(()=>{if(G){G.wrong.clear();render();}},2500);
+  }
+}
+
+$('#board').addEventListener('click',e=>{
+  const c=e.target.closest('.cell');if(!c||!G)return;
+  G.sel=+c.dataset.i;render();
+});
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(+b.dataset.d);});
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tool(b.dataset.t);});
+$('#rule').addEventListener('click',()=>$('#rule').classList.toggle('open'));
+$('#back').addEventListener('click',()=>{save();renderHome();show('home');});
+$('#again').addEventListener('click',()=>{
+  if(!G)return;
+  if(G.won||confirm('Započeti novi zadatak ove razine?'))startGame(G.L,1+Math.floor(Math.random()*99999),null);
+});
+document.addEventListener('keydown',e=>{
+  if(!G||$('#game').classList.contains('hidden'))return;
+  const n=G.pz.n;
+  if(/^[1-9]$/.test(e.key)&&+e.key<=n){place(+e.key);}
+  else if(e.key==='Backspace'||e.key==='Delete')tool('erase');
+  else if(e.key==='n'||e.key==='N')tool('notes');
+  else if(e.key==='z'||e.key==='Z')tool('undo');
+  else if(e.key.startsWith('Arrow')){
+    e.preventDefault();
+    let s=G.sel<0?0:G.sel,r=(s/n)|0,c=s%n;
+    if(e.key==='ArrowUp')r=Math.max(0,r-1);if(e.key==='ArrowDown')r=Math.min(n-1,r+1);
+    if(e.key==='ArrowLeft')c=Math.max(0,c-1);if(e.key==='ArrowRight')c=Math.min(n-1,c+1);
+    G.sel=r*n+c;render();
+  }
+});
+
+setInterval(()=>{
+  if(G&&!G.won&&!$('#game').classList.contains('hidden')&&!document.hidden){
+    G.elapsed++;$('#timer').textContent=fmt(G.elapsed);
+    if(G.elapsed%5===0)save();
+  }
+},1000);
+
+function confetti(){
+  const cols=['#f472b6','#2dd4bf','#fbbf24','#a78bfa','#38bdf8','#fff'];
+  for(let i=0;i<70;i++){
+    const d=document.createElement('div');d.className='cf';
+    d.style.left=Math.random()*100+'vw';d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(2.2+Math.random()*2)+'s';d.style.animationDelay=(Math.random()*.8)+'s';
+    d.style.borderRadius=Math.random()>.5?'50%':'2px';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),5200);
+  }
+}
+
+function win(){
+  G.won=true;store.del('cur');
+  const stars=G.hints===0?3:G.hints===1?2:1;
+  const pts=G.hints===0?G.L.pts:Math.max(1,Math.floor(G.L.pts/2));
+  const st=store.get('stats',{total:0,lv:{}});
+  st.total+=pts;
+  const s=st.lv[G.L.id]||{best:999999,solved:0};
+  const newBest=G.elapsed<s.best;
+  s.best=Math.min(s.best,G.elapsed);s.solved++;st.lv[G.L.id]=s;
+  store.set('stats',st);
+  confetti();
+  const next=LV(G.L.id+1);
+  const m=document.createElement('div');m.className='modal';m.id='winModal';
+  m.innerHTML=`<div class="card">
+    <div class="brand sm"><span>Elchy</span><b>08</b></div>
+    <h2>Bravo! 🎉</h2>
+    <div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+    <p>Vrijeme: <b>${fmt(G.elapsed)}</b>${newBest&&s.solved>1?' 🏅 novi rekord!':''}</p>
+    <p>${G.hints?'Savjeta: '+G.hints:'Bez ijednog savjeta 💪'}</p>
+    <div class="pts">+${pts} bodova</div>
+    <button class="pri" id="mAgain">Još jedan zadatak ove razine</button>
+    ${next?`<button id="mNext">Sljedeća razina: ${next.short}</button>`:''}
+    <button id="mHome">Izbornik</button></div>`;
+  document.body.appendChild(m);
+  $('#mAgain').onclick=()=>{m.remove();startGame(G.L,1+Math.floor(Math.random()*99999),null);};
+  if(next)$('#mNext').onclick=()=>{m.remove();startGame(next,1+Math.floor(Math.random()*99999),null);};
+  $('#mHome').onclick=()=>{m.remove();renderHome();show('home');};
+}
+
+renderHome();
+</script>
+</body>
+</html>

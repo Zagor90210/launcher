@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prapovijest u 3 koraka</title>
+<style>
+:root{
+  --bg:#fff8ec;--ink:#2b2118;--mut:#7a6a58;--card:#fff;--line:#eadcc6;--acc:#e4572e;
+  --ok:#2e9e5b;--okbg:#e3f5ea;--bad:#d64545;--badbg:#fde6e6;
+  --pal:#c9822b;--neo:#3a9d5d;--met:#4f6d93;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1d1812;--ink:#f6ecdc;--mut:#b9a88f;--card:#2a231a;--line:#3d3326;--okbg:#173b26;--badbg:#4a1f1f}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+header{padding:10px 16px 8px;border-bottom:2px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:8px}
+.htitle{font-weight:800;font-size:15px}
+#crtaBtn{margin-left:auto;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:5px 12px;font-weight:800;font-size:13.5px;cursor:pointer}
+.prog{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.dots{display:flex;gap:4px;margin-top:8px}
+.dots span{flex:1;height:9px;border-radius:5px;background:var(--line)}
+.dots span.cur{outline:2px solid var(--ink);outline-offset:1px}
+main{flex:1;overflow-y:auto;padding:14px 16px 24px}
+footer{display:flex;gap:10px;padding:8px 16px calc(10px + env(safe-area-inset-bottom));border-top:2px solid var(--line)}
+button{font:inherit;color:inherit}
+.btn{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:pointer}
+#back{background:var(--line);flex:0 0 auto;white-space:nowrap}
+#go{background:var(--acc);color:#fff;flex:1;font-size:17px}
+.btn:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--met);outline-offset:2px}
+.tag{display:inline-block;color:#fff;font-weight:800;font-size:12.5px;padding:3px 10px;border-radius:99px;letter-spacing:.03em}
+.year{display:inline-block;margin-left:6px;font-size:13px;font-weight:700;color:var(--mut)}
+h1{font-size:28px;line-height:1.15;margin:8px 0 10px}
+h2{font-size:24px;line-height:1.2;margin:10px 0 10px}
+h2 .ic{margin-right:8px}
+p,.body{font-size:17px;line-height:1.5;margin:0 0 10px}
+.box{background:var(--card);border:2px dashed var(--acc);border-radius:16px;padding:10px 14px;margin:12px 0;font-size:16px;line-height:1.45}
+.box>b:first-child{display:block;color:var(--acc);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.terms{margin-top:10px}
+.terms .lbl{display:block;font-size:12.5px;font-weight:800;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+.term{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700;border-radius:10px;padding:4px 10px;margin:5px 6px 0 0;font-size:14.5px}
+.onl{margin-top:16px;border-left:6px solid var(--c);background:var(--card);border-radius:12px;padding:8px 12px;font-size:14.5px;line-height:1.5}
+.onl .pv{color:var(--mut)}
+.onl .nw{font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.gc{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;font-size:14.5px;line-height:1.35}
+.gc b{display:block;font-size:15.5px;margin-bottom:2px}
+.gc .e{font-size:26px;display:block}
+.steps{display:flex;gap:6px;align-items:stretch;margin:10px 0}
+.steps .s{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:14px;font-weight:700;line-height:1.25}
+.steps .s small{display:block;color:var(--acc);font-size:18px;font-weight:800}
+.steps .a{align-self:center;color:var(--acc);font-weight:800}
+.formula{font-size:21px;font-weight:800;text-align:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.stair{border-radius:16px;color:#fff;padding:10px 14px}
+.stair b{font-size:17px}
+.stair small{display:block;font-size:14px;opacity:.95;margin-top:2px}
+.arrow{text-align:center;color:var(--acc);font-weight:800;font-size:18px;line-height:1.2}
+.rows{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:4px 14px;margin:12px 0}
+.rows div{padding:8px 0;border-bottom:1px solid var(--line);font-size:16.5px}
+.rows div:last-child{border:0}
+.rows span{display:block;font-size:12.5px;font-weight:800;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+.big{font-size:56px;line-height:1;margin-top:6px}
+.qlbl{font-size:12.5px;font-weight:800;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+.q{font-size:19px;font-weight:700;line-height:1.35;margin:6px 0 12px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;font-size:16.5px;cursor:pointer}
+.opt.sel,.chip.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ok{border-color:var(--ok)!important;background:var(--okbg)!important}
+.bad{border-color:var(--bad)!important;background:var(--badbg)!important}
+.miss{border-color:var(--ok)!important;border-style:dashed!important}
+.tf{display:flex;gap:10px}
+.tf .opt{text-align:center;font-weight:800;font-size:18px}
+.fb{border-radius:14px;padding:10px 14px;margin-top:12px;font-size:16px;line-height:1.45;border:2px solid}
+.fb.y{border-color:var(--ok);background:var(--okbg)}
+.fb.n{border-color:var(--bad);background:var(--badbg)}
+.fb b.h{display:block;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px;cursor:pointer;text-align:left}
+.chip.used{visibility:hidden}
+.slots{margin:6px 0 4px}
+.slot{display:flex;gap:10px;align-items:center;width:100%;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:15.5px;cursor:pointer;text-align:left}
+.slot .n{font-weight:800;color:var(--acc);min-width:22px}
+.slot.empty{border-style:dashed;color:var(--mut);cursor:default}
+.hint{font-size:13px;color:var(--mut);margin:4px 0}
+.mcols{display:grid;grid-template-columns:2fr 3fr;gap:8px;align-items:start}
+.mcols .col{display:flex;flex-direction:column;gap:8px}
+.mcols .chip{width:100%}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.bucket{border:2px dashed var(--mut);border-radius:14px;padding:8px;min-height:74px;background:var(--card);cursor:pointer;text-align:left;display:block;width:100%}
+.bucket .bn{font-weight:800;font-size:14.5px;display:block;margin-bottom:2px}
+.bucket .in{font-size:13.5px;display:block;background:var(--okbg);border-radius:8px;padding:3px 7px;margin-top:4px}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .35s}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:50;padding:16px}
+#ov.on{display:flex;justify-content:center;align-items:flex-start}
+#ov .pn{background:var(--bg);border-radius:20px;max-width:600px;width:100%;max-height:calc(100dvh - 32px);overflow-y:auto;padding:14px 16px}
+#ov .ban{color:#fff;font-weight:800;border-radius:12px;padding:6px 12px;margin:12px 0 6px;font-size:14.5px}
+#ov .it{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--line);font-size:15.5px}
+#ov .it .yr{display:block;font-size:12.5px;color:var(--mut);font-weight:700}
+#ov .it.lock{color:var(--mut)}
+.jump{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 6px;font-weight:800;font-size:15px;cursor:pointer}
+.jump.ind{margin-left:18px;width:calc(100% - 18px);font-weight:500}
+.jump.on{border-color:var(--acc);background:var(--badbg)}
+#ovx{float:right;background:var(--line);border:0;border-radius:99px;padding:5px 12px;font-weight:800;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="hrow"><span class="htitle">Prapovijest u 3 koraka</span><button id="crtaBtn" aria-label="Otvori sadržaj i crtu vremena">☰ Sadržaj</button></div>
+    <div class="prog"><i id="pg"></i></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </header>
+  <main id="main"></main>
+  <footer>
+    <button class="btn" id="back">← Natrag</button>
+    <button class="btn" id="go">Kreni →</button>
+  </footer>
+</div>
+<div id="ov" role="dialog" aria-label="Crta vremena"><div class="pn" id="ovp"></div></div>
+
+<script>
+(function(){
+var ST={
+  pal:{n:'Starije kameno doba',s:'paleolit',c:'var(--pal)',ic:'🪨',who:'lovci i skupljači',life:'nomadi: stalno se sele za hranom',tool:'okresani kamen i vatra',mem:'Lovac se seli za hranom.'},
+  neo:{n:'Mlađe kameno doba',s:'neolit',c:'var(--neo)',ic:'🌾',who:'ratari i stočari',life:'sjedioci: žive stalno na jednom mjestu',tool:'glačani kamen i posude od gline',mem:'Seljak ostaje uz svoje polje.'},
+  met:{n:'Metalno doba',s:'bakreno → brončano → željezno',c:'var(--met)',ic:'🔨',who:'rudari, kovači, trgovci i ratnici',life:'trgovina, ratovi i prve države',tool:'metal: taljenje i kalupi',mem:'Metal donosi trgovce, ratnike i vladare.'}
+};
+var CRTA=[
+  {st:'pal',ic:'👣',t:'Lucy u istočnoj Africi',y:'prije 3,2 milijuna godina'},
+  {st:'pal',ic:'🪨',t:'Prvo kameno oruđe (okresivanje)',y:'prije oko 2,5 milijuna godina'},
+  {st:'pal',ic:'🔥',t:'Uspravni čovjek: vatra i seoba iz Afrike',y:'prije oko 1,8 milijuna godina'},
+  {st:'pal',ic:'🦴',t:'Neandertalac (Krapina)',y:'od prije 300 000 godina'},
+  {st:'pal',ic:'🎨',t:'Kromanjonac i špiljske slike',y:'u Europi prije oko 40 000 godina'},
+  {st:'pal',ic:'☀️',t:'Kraj ledenog doba: luk i strijela',y:'prije oko 12 000 godina'},
+  {st:'neo',ic:'🌾',t:'Neolitička revolucija: polja, stoka, naselja',y:'11. tisućljeće pr. Kr.'},
+  {st:'met',ic:'🟠',t:'Bakreno doba (Vučedol)',y:'od oko 5000. pr. Kr.'},
+  {st:'met',ic:'🟤',t:'Brončano doba (bronca)',y:'nakon bakrenog'},
+  {st:'met',ic:'⚫',t:'Željezno doba (Kelti)',y:'nakon brončanog'}
+];
+
+/* ---------- pomoćnici za sadržaj ---------- */
+function C(o){o.k='card';return o}
+function P(q,o,a,ex){return {k:'q',t:'pick',q:q,o:o,a:a,ex:ex}}
+function M(q,o,a,ex){return {k:'q',t:'multi',q:q,o:o,a:a,ex:ex}}
+function T(q,a,fix,ex){return {k:'q',t:'tf',q:q,a:a,fix:fix,ex:ex}}
+function O(q,items,ex,extra){var r={k:'q',t:'order',q:q,items:items,ex:ex};if(extra)for(var k in extra)r[k]=extra[k];return r}
+function X(q,pairs,ex){return {k:'q',t:'match',q:q,pairs:pairs,ex:ex}}
+function S(q,b,items,ex){return {k:'q',t:'sort',q:q,b:b,items:items,ex:ex}}
+function SEC(ic,t,x,extra){var r={k:'sec',ic:ic,t:t,x:x};if(extra)for(var k in extra)r[k]=extra[k];return r}
+
+var FLOW=[
+{k:'intro'},
+{k:'stage',st:'pal'},
+
+C({st:'pal',crta:0,ic:'👣',y:'prije 3,2 milijuna godina',t:'Prvi ljudi u istočnoj Africi',
+ b:'Najstariji ostatci ljudi pronađeni su u <b>istočnoj Africi</b>. Ondje je bilo toplo, a klima je pogodovala čovjekovu životu. Zato Afriku zovemo <b>kolijevka čovječanstva</b>.<br><br>Najpoznatija je <b>Lucy</b>. Bila je mala, ali je hodala <b>uspravno na dvije noge</b>.',
+ terms:['istočna Afrika','kolijevka čovječanstva']}),
+P('Gdje su pronađeni ostatci najstarijih ljudi?',['u istočnoj Africi','u južnoj Africi','u Europi','u Aziji'],0,
+ 'U <b>istočnoj</b> Africi. Pazi na zamku iz radne bilježnice: ondje piše „u južnoj Africi“, a to je netočno.'),
+
+C({st:'pal',crta:1,ic:'🪨',y:'prije oko 2,5 milijuna godina',t:'Prvo kameno oruđe',
+ b:'Trgovina nije postojala, pa su ljudi alat radili sami. Udarali su <b>kamen o kamen</b> dok se ne bi odlomio komad s <b>oštrim rubom</b>. To se zove <b>okresivanje</b>.<br><br>Tako su nastali noževi, sjekire i strugala. <b>Oruđe</b> služi za rad, a <b>oružje</b> za lov i borbu.',
+ terms:['okresivanje','oruđe i oružje']}),
+P('Kako je čovjek starijeg kamenog doba izrađivao oruđe i oružje?',['okresivanjem kamena','glačanjem kamena','lijevanjem u kalupe','pečenjem gline'],0,
+ 'Okresivanje = udaranje kamena o kamen. Glačanje dolazi tek u mlađem kamenom dobu, a kalupi u metalnom.'),
+
+C({st:'pal',crta:2,ic:'🔥',y:'prije oko 1,8 milijuna godina',t:'Uspravni čovjek: vatra i prva seoba',
+ b:'<b>Uspravni čovjek</b> mogao je dugo hodati i trčati, pa je pratio životinje koje je lovio. Tako je prvi put napustio Afriku i naselio <b>Aziju i Europu</b>.<br><br>Ovladao je <b>vatrom</b>. Palio ju je <b>trljanjem drva</b> ili <b>kresanjem kamena</b>.',
+ extra:'<div class="grid"><div class="gc"><b>Toplina</b>grijala je špilju</div><div class="gc"><b>Svjetlo</b>osvjetljavala je noću</div><div class="gc"><b>Zaštita</b>tjerala je zvijeri</div><div class="gc"><b>Hrana</b>na njoj se pripremala hrana</div></div>',
+ box:['Kako znamo?','Arheolozi pronalaze ostatke <b>ognjišta</b>: pepeo, ugljen i izgorjele kosti.'],
+ terms:['uspravni čovjek','vatra']}),
+M('Što je vatra donijela čovjeku? Označi sva četiri točna odgovora.',['toplinu','svjetlo','zaštitu od zvijeri','pripremu hrane','brže trčanje','pisanje'],[0,1,2,3],
+ 'Toplina, svjetlo, zaštita od zvijeri i priprema hrane.'),
+T('Prije 1,8 milijuna godina čovjek je prvi put naselio Aziju.',true,'','Tako je. To je bio <b>uspravni čovjek</b>.'),
+
+C({st:'pal',crta:3,ic:'🦴',y:'od prije 300 000 do 33 000 godina',t:'Neandertalac',
+ b:'Neandertalci su bili <b>snažni i zdepasti</b> (1,6 do 1,7 m), prilagođeni hladnoj Europi. Ime nose po <b>Neandertalu</b> u Njemačkoj.<br><br>Znali su <b>govoriti</b> i prvi su <b>pokapali mrtve</b>. Zato ih ubrajamo u <b>razumne ljude</b>.',
+ box:['Kod nas: Krapina','Na <b>Hušnjakovu brdu</b> u Krapini <b>1899.</b> ih je otkrio <b>Dragutin Gorjanović-Kramberger</b>. Ondje je živjela zajednica od <b>osamdesetak</b> neandertalaca. Brinuli su se i za bolesne. Najmlađi neandertalci pronađeni su u špilji <b>Vindiji</b> kod Varaždina.'],
+ terms:['razumni čovjek','Hušnjakovo brdo']}),
+M('Koje su osobine neandertalca svrstale u razumne ljude? (dvije su točne)',['mogao je govoriti','pokapao je mrtve','mogao je brzo trčati','mogao je jesti','mogao je izrađivati oruđe'],[0,1],
+ '<b>Govor</b> i <b>pokapanje mrtvih</b>. Oruđe su izrađivali i stariji ljudi, pa to nije bila novost.'),
+X('Poveži podatke o Hušnjakovu brdu.',[['godina pronalaska','1899.'],['istraživač','Dragutin Gorjanović-Kramberger'],['tip čovjeka','neandertalac'],['broj neandertalaca','osamdesetak']]),
+T('Lucy se mogla kretati brže od neandertalca.',false,'Neandertalac se mogao kretati brže od Lucy.','Lucy je jedna od najstarijih: tek je počela hodati uspravno.'),
+
+C({st:'pal',crta:4,ic:'🎨',y:'u Europi prije oko 40 000 godina',t:'Suvremeni čovjek: kromanjonac',
+ b:'<b>Suvremeni čovjek</b> pojavio se u <b>istočnoj Africi</b> i naselio sve kontinente. U Europi ga zovemo <b>kromanjonac</b>, po nalazištu Cro-Magnon u <b>Francuskoj</b>.<br><br>Imao je razvijenije umne sposobnosti, pa je izrađivao <b>naprednije oruđe i oružje</b>. U ledenom dobu more je bilo niže, pa su morski prolazi bili <b>kopno</b>: lakše se prelazilo s kontinenta na kontinent.',
+ box:['Prvi umjetnici','Slikali su po zidovima špilja: <b>Altamira</b> i <b>Lascaux</b>. Najčešće su crtali <b>goveda, konje i jelene</b>. To je <b>špiljsko slikarstvo</b>.'],
+ terms:['kromanjonac','špiljsko slikarstvo']}),
+P('Što je suvremenom čovjeku olakšalo prijelaz s jednog kontinenta na drugi?',['more je bilo niže, pa su prolazi bili kopno','gradio je velike brodove','led se otopio, pa se moglo ploviti','jahao je konje'],0,
+ 'U ledenom dobu more je bilo niže i morski prolazi pretvorili su se u kopno.'),
+P('U kojoj je državi nalazište po kojem je suvremeni čovjek dobio ime?',['u Francuskoj','u Njemačkoj','u Hrvatskoj','u Španjolskoj'],0,
+ 'Cro-Magnon je u Francuskoj. Neandertal je u Njemačkoj, nemoj ih zamijeniti.'),
+M('Koje se životinje najčešće vide na špiljskim slikama? (tri su točne)',['goveda','konji','jeleni','mačke','ribe','psi'],[0,1,2],
+ 'Goveda, konji i jeleni. Ljudi su na slikama rijetki.'),
+
+C({st:'pal',crta:5,ic:'☀️',y:'prije oko 12 000 godina',t:'Kraj ledenog doba',
+ b:'Zatopljenje! <b>Led se topi</b>, more raste, nastaju nove rijeke i jezera. <b>Mamuti izumiru</b>, a ostaju brže životinje.<br><br>Zato čovjek izrađuje novo oružje: <b>luk i strijelu</b>, koplja i harpune. Lovi ribu i gradi čamce.',
+ box:['Važno','Promijenila se klima, pa se promijenio i život ljudi. Odmah zatim slijedi najveći zaokret u prapovijesti.'],
+ terms:['luk i strijela']}),
+S('Kraj ledenog doba: razvrstaj posljedice.',['okoliš','životinje','čovjek'],[['led se topi',0],['more raste',0],['nastaju rijeke i jezera',0],['mamuti izumiru',1],['luk i strijela',2],['ribolov i čamci',2]]),
+
+{k:'stage',st:'neo'},
+C({st:'neo',crta:6,ic:'🌾',y:'11. tisućljeće pr. Kr.',t:'Neolitička revolucija',
+ b:'Na <b>Plodnom polumjesecu</b> ljudi su naučili <b>uzgajati biljke</b> (poljodjelstvo) i <b>pripitomiti životinje</b> (stočarstvo): najprije ovce i koze.<br><br>Hrana je sad rasla na jednom mjestu, pa se više nisu morali seliti. <b>Nomad postaje sjedilac</b> i nastaju <b>stalna naselja</b>. Kamen se sad i <b>glačao</b>.<br><br>Te velike promjene zovemo <b>neolitička revolucija</b>.',
+ terms:['neolitička revolucija','poljodjelstvo','stočarstvo','sjedilac']}),
+P('Kako se zovu promjene koje su se dogodile u mlađem kamenom dobu?',['neolitička revolucija','ledeno doba','metalno doba','okresivanje'],0,
+ 'Neolit = mlađe kameno doba, pa su to <b>neolitičke</b> promjene.'),
+M('Što se odnosi na neolitičke promjene? (tri su točna)',['početak keramičke proizvodnje','gradnja stalnih nastambi','početak poljodjelstva i stočarstva','početak izrade kamenog oruđa','početak izrade metalnih predmeta','nomadski način života'],[0,1,2],
+ 'Kameno oruđe je mnogo starije, metal dolazi kasnije, a nomadski život je upravo ono što tada prestaje.'),
+M('Koje su posljedice prelaska na poljodjelstvo i stočarstvo? (tri su točne)',['život na jednom mjestu','stalna naselja','više hrane','stalno seljenje za životinjama','prvi metalni alati'],[0,1,2]),
+M('Koji nalazi svjedoče o poljodjelstvu u mlađem kamenom dobu? (tri su točna)',['ostatci žitarica','kosti pripitomljenih životinja','oruđe za obradu zemlje i žetvu','špiljske slike konja','metalni mačevi'],[0,1,2]),
+
+C({st:'neo',crta:null,ic:'🛖',y:'mlađe kameno doba',t:'Stalne nastambe',
+ b:'U starijem kamenom dobu ljudi su živjeli u <b>špiljama</b> i privremenim skloništima jer su se stalno selili. Tko ostaje na jednom mjestu, gradi kuću:',
+ extra:'<div class="grid" style="grid-template-columns:1fr"><div class="gc"><b>Koliba</b>zidovi od gline ili pruća, krov od slame</div><div class="gc"><b>Zemunica</b>jama ukopana u zemlju</div><div class="gc"><b>Sojenica</b>kuća na drvenim stupovima iznad vode</div></div>',
+ terms:['koliba','zemunica','sojenica']}),
+X('Poveži nastambu i opis.',[['sojenica','na stupovima iznad vode'],['koliba','zidovi od gline ili pruća, krov od slame'],['zemunica','ukopana u zemlju']]),
+
+C({st:'neo',crta:null,ic:'🏺',y:'mlađe kameno doba',t:'Keramika: posude od gline',
+ b:'Gline ima posvuda. Posude se <b>oblikuju</b> na dva načina: <b>rukom</b> ili <b>lončarskim kolom</b>. Zatim se <b>peku</b> u peći.<br><br>Ukrašavaju se <b>prije pečenja</b>.',
+ box:['Trik za pamćenje','Četiri načina ukrašavanja: <b>S-U-B-U</b> = <b>s</b>likanje, <b>u</b>tiskivanje, <b>b</b>ojenje, <b>u</b>rezivanje.'],
+ terms:['keramika','prije pečenja']}),
+T('Ukrasi na keramičkim posudama izvodili su se nakon pečenja.',false,'Ukrasi su se izvodili prije pečenja.',''),
+M('Na koja se dva načina oblikovala posuda?',['rukom','lončarskim kolom','lijevanjem u kalup','okresivanjem'],[0,1],
+ 'Rukom i lončarskim kolom. Kalup je za metal, a okresivanje za kamen.'),
+M('Označi četiri načina ukrašavanja keramike.',['slikanje','utiskivanje','bojenje','urezivanje','kovanje','taljenje'],[0,1,2,3],
+ 'S-U-B-U: slikanje, utiskivanje, bojenje, urezivanje.'),
+
+{k:'stage',st:'met'},
+C({st:'met',crta:7,ic:'🟠',y:'od oko 5000. pr. Kr.',t:'Bakreno doba: prvi metal',
+ b:'Prvi metal bio je <b>bakar</b>. Najprije su ga nalazili na površini zemlje, a kasnije kopali u <b>rudnicima</b>.<br><br>Kako nastaje metalni predmet:',
+ extra:'<div class="steps"><div class="s"><small>1</small>taljenje</div><div class="a">→</div><div class="s"><small>2</small>lijevanje u kalupe</div><div class="a">→</div><div class="s"><small>3</small>brušenje i glačanje</div></div>',
+ box:['Pojam','<b>Kalup</b> je oblik u koji se ulijeva rastaljeni metal.'],
+ terms:['taljenje','kalup']}),
+O('Poredaj etape izrade metalnog predmeta.',['taljenje metala na visokoj temperaturi','lijevanje u kalupe','brušenje i glačanje']),
+
+C({st:'met',crta:null,ic:'🕊️',y:'3. tisućljeće pr. Kr.',t:'Vučedol kod Vukovara',
+ b:'<b>Doseljenici s istoka</b> donijeli su znanje o <b>preradi metala</b>, pa je Vučedol postao središte obrade metala. <b>Vučedolska kultura</b> pripada <b>bakrenom dobu</b>.<br><br>Najpoznatiji predmet je <b>vučedolska golubica</b>: keramička <b>posuda u obliku ptice</b>. Vučedolske posude su <b>tamne</b>, s <b>bijelim ukrasima</b>.',
+ box:['Dijelovi posude','Odozgo prema dolje: <b>obod</b> (gornji rub) → <b>trbuh</b> (najširi dio) → <b>dno</b>.'],
+ terms:['vučedolska golubica','bakreno doba']}),
+T('Vučedolska kultura razvijala se tijekom 3. tisućljeća prije Krista.',true,'',''),
+T('Vučedolska kultura pripada razdoblju brončanog doba.',false,'Vučedolska kultura pripada bakrenom dobu.',''),
+T('Doseljenici s istoka sa sobom su donijeli znanja o preradi kamenih predmeta.',false,'Donijeli su znanja o preradi metala.',''),
+P('Što je vučedolska golubica?',['keramička posuda u obliku ptice','metalni kip ptice','špiljska slika ptice','kameno oruđe'],0,''),
+O('Dijelovi posude: poredaj odozgo prema dolje.',['obod','trbuh','dno']),
+
+C({st:'met',crta:8,ic:'🟤',y:'nakon bakrenog doba',t:'Brončano doba',
+ b:'Bakar je <b>mekan</b>. Kad mu se doda <b>kositar</b>, nastaje <b>bronca</b>, a ona je <b>čvršća</b>.',
+ extra:'<div class="formula">bakar + kositar = bronca</div>',
+ terms:['kositar','bronca']}),
+P('Što se dodavalo bakru da postane čvršći?',['kositar','zlato','željezo','srebro'],0,''),
+P('Koji se metal tako dobivao?',['bronca','aluminij','olovo','željezo'],0,'Bakar + kositar = <b>bronca</b>.'),
+
+C({st:'met',crta:9,ic:'⚫',y:'nakon brončanog doba',t:'Željezno doba',
+ b:'Od željeza nastaje <b>najčvršće oruđe i oružje</b>. Najnapredniji su bili <b>Kelti</b>: ratnici koji su naselili i dio kontinentalne Hrvatske. Svećenici su im bili <b>druidi</b>.',
+ box:['Pamtilica','Bakar → bronca → željezo: svaki sljedeći metal je čvršći.'],
+ terms:['Kelti','druidi']}),
+O('Poredaj razdoblja metalnog doba od najstarijeg.',['bakreno doba','brončano doba','željezno doba']),
+
+C({st:'met',crta:null,ic:'👑',y:'metalno doba',t:'Što je metal promijenio',
+ b:'Metal nije promijenio samo alat, nego cijelo društvo:',
+ extra:'<div class="grid"><div class="gc"><b>Zanimanja</b>rudar, kovač, trgovac</div><div class="gc"><b>Trgovina</b>trgovci putuju daleko i bogate se</div><div class="gc"><b>Ratovanje</b>bolje oružje, drukčiji ratovi</div><div class="gc"><b>Država</b>ratnici i njihove obitelji postaju vladari: <b>prve države</b></div></div>',
+ box:['Seobe','<b>Ratovi</b> pokreću seobe. Narodi se miješaju, neke države propadaju, a nastaju nove.'],
+ terms:['prve države','seobe']}),
+S('Uporaba metala: razvrstaj posljedice.',['zanimanja','trgovina','ratovanje','društvo i država'],[['rudar',0],['kovač',0],['trgovci putuju daleko',1],['bolje oružje',2],['drukčije ratovanje',2],['ratnici postaju vladari',3],['nastaju prve države',3]]),
+P('Što je bio uzrok seoba u bakrenom i brončanom dobu?',['ratovi','ledeno doba','potresi','nestanak gline'],0,''),
+M('Koje su posljedice tih seoba? (dvije su točne)',['narodi su se miješali','neke su države propale, a nastale su nove','ljudi su se vratili u špilje','prestali su koristiti metal'],[0,1]),
+
+SEC('📜','Složi crtu','Sad znaš cijelu priču. Poredaj događaje od <b>najstarijeg</b> prema <b>najmlađem</b>. Godine nisu važne, važan je redoslijed.'),
+O('Poredaj od najstarijeg prema najmlađem.',CRTA.map(function(c){return c.t}),'',{crtaOrder:true}),
+
+SEC('🔤','Pojmovi','Spoji pojam s njegovim značenjem. Dodirni lijevo, pa desno.'),
+X('Spoji pojam i značenje (1/2).',[['okresivanje','udaranje kamena o kamen da nastane oštar rub'],['nomad','stalno se seli za hranom'],['sjedilac','živi stalno na jednom mjestu'],['poljodjelstvo','uzgoj biljaka'],['stočarstvo','uzgoj pripitomljenih životinja']]),
+X('Spoji pojam i značenje (2/2).',[['neolitička revolucija','velike promjene u mlađem kamenom dobu'],['keramika','posude od pečene gline'],['taljenje','metal postaje tekuć na visokoj temperaturi'],['kalup','oblik u koji se ulijeva rastaljeni metal'],['bronca','bakar + kositar']]),
+
+SEC('⚖️','Usporedi','Razvrstaj u pravo doba. Dodirni pojam, pa stupac.'),
+S('Što pripada kojem dobu?',['starije kameno doba','mlađe kameno doba','metalno doba'],[['okresani kamen',0],['lov i skupljanje plodova',0],['nomadi',0],['špilje i privremena skloništa',0],['glačani kamen',1],['poljodjelstvo i stočarstvo',1],['stalna naselja',1],['početak keramike',1],['taljenje i kalupi',2],['kovači i trgovci',2],['prve države',2]]),
+S('Neandertalac ili kromanjonac?',['neandertalac','kromanjonac'],[['niži i zdepastiji',0],['viši i vitkiji',1],['ime po Neandertalu (Njemačka)',0],['ime po Cro-Magnonu (Francuska)',1],['Krapina i Vindija',0],['špiljsko slikarstvo',1],['prilagođen hladnoj Europi',0],['naprednije oruđe i oružje',1]]),
+
+SEC('❓','Zašto?','Povijest nije samo „što“ i „kada“, nego i „zašto“.'),
+P('Zašto čovjek starijeg kamenog doba nije gradio stalne nastambe?',['stalno se selio za hranom','nije znao raditi s drvom','bilo mu je pretoplo','živio je na drveću'],0,'Pratio je životinje koje je lovio i tražio plodove, pa je bio stalno u pokretu.'),
+P('Kako se zove način života u kojem čovjek ne živi u stalnim nastambama?',['nomadski','sjedilački','gradski','stočarski'],0,''),
+M('Kako su ljudi u paleolitu dolazili do hrane? (dva načina)',['lovom','skupljanjem plodova','uzgojem žitarica','kupnjom'],[0,1],'Uzgoj dolazi tek u mlađem kamenom dobu.'),
+P('Zašto su se ljudi u mlađem kamenom dobu prestali seliti?',['uzgajali su biljke i životinje na jednom mjestu','završilo je ledeno doba, pa im je bilo toplo','izmislili su metal','nestale su sve životinje'],0,'Hrana je rasla uz njih, pa više nije bilo potrebe za seljenjem.'),
+P('Zašto je bronca bolja od bakra?',['čvršća je','lakše se nalazi','sjajnija je','mekša je'],0,''),
+P('Kako su nastale prve države?',['ratnici i njihove obitelji postali su bogati i moćni vladari','ljudi su izabrali kralja na izborima','nastale su odmah nakon ledenog doba','osnovali su ih neandertalci'],0,''),
+
+SEC('🏁','Završni krug','Još jednom složi crtu, a zatim ponovi pitanja na kojima je bilo greške.'),
+O('Poredaj od najstarijeg prema najmlađem.',CRTA.map(function(c){return c.t}),'',{crtaOrder:true,noReview:true}),
+SEC('🔁','Ponovi greške','',{review:true}),
+{k:'end'}
+];
+
+/* ---------- stanje ---------- */
+var qn=0,lastSt='pal';
+FLOW.forEach(function(s){
+  if(s.st)lastSt=s.st;
+  if(s.k==='q'){s.id='q'+(++qn);if(!s.st)s.st=lastSt;}
+});
+FLOW.forEach(function(s,i){s.key=i});
+var cur=0,seen={},done={},wrong=[],ok=0,tot=0,rOk=0,rTot=0,reviewBuilt=false,goFn=null;
+var SK='prapovijest3-v1';
+CRTA.forEach(function(_,i){seen[i]=true});
+try{var sv=JSON.parse(localStorage.getItem(SK)||'null');
+  if(sv&&sv.k>0&&sv.k<FLOW.length){cur=sv.k;done=sv.done||{};wrong=sv.wrong||[];ok=sv.ok||0;tot=sv.tot||0;rOk=sv.rOk||0;rTot=sv.rTot||0}
+}catch(e){}
+function baseKey(){for(var i=cur;i>=0;i--)if(FLOW[i].key!=null)return FLOW[i].key;return 0}
+function save(){try{localStorage.setItem(SK,JSON.stringify({k:baseKey(),done:done,wrong:wrong,ok:ok,tot:tot,rOk:rOk,rTot:rTot}))}catch(e){}}
+var $=function(id){return document.getElementById(id)};
+var main=$('main'),go=$('go'),back=$('back');
+var PRAISE=['Točno!','Bravo!','Odlično!','Tako je!','Super!'];
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function idx(n){var a=[];for(var i=0;i<n;i++)a.push(i);return a}
+function shuffled(n){var a;do{a=shuffle(idx(n))}while(n>1&&a.every(function(v,i){return v===i}));return a}
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function setGo(label,enabled,fn){go.textContent=label;go.disabled=!enabled;goFn=fn||next}
+go.onclick=function(){if(goFn)goFn()};
+back.onclick=function(){if(cur>0){cur--;render()}};
+
+function next(){
+  var s=FLOW[cur];
+  if(s.review&&!reviewBuilt){
+    reviewBuilt=true;
+    var add=[];
+    wrong.forEach(function(id){
+      var o=FLOW.filter(function(x){return x.id===id})[0];
+      if(o&&!o.noReview){var c=JSON.parse(JSON.stringify(o));c.id='r'+id;c.rev=true;delete c.key;add.push(c)}
+    });
+    FLOW.splice.apply(FLOW,[cur+1,0].concat(add));
+  }
+  if(cur<FLOW.length-1){cur++;render()}
+}
+
+/* ---------- zaglavlje i crta ---------- */
+var dots=$('dots');
+CRTA.forEach(function(){dots.appendChild(el('span'))});
+function hdr(){
+  $('pg').style.width=(cur/(FLOW.length-1)*100)+'%';
+  var c=FLOW[cur].crta;
+  [].forEach.call(dots.children,function(d,i){
+    d.style.background=seen[i]?ST[CRTA[i].st].c:'';
+    d.className=(c===i)?'cur':'';
+  });
+}
+function openCrta(){
+  var p=$('ovp'),h='<button id="ovx">Zatvori ✕</button><h2 style="margin-top:4px">☰ Sadržaj</h2><p class="hint">Dodirni dio na koji želiš skočiti.</p>';
+  var ck=baseKey(),items=[],onKey=0;
+  FLOW.forEach(function(s){
+    if(s.key==null)return;
+    var t=null,ind=false;
+    if(s.k==='intro')t='🏠 Početak';
+    else if(s.k==='stage')t=ST[s.st].ic+' '+ST[s.st].n;
+    else if(s.k==='card'){t=s.ic+' '+s.t;ind=true}
+    else if(s.k==='sec'&&!s.review)t=s.ic+' '+s.t;
+    if(!t)return;
+    if(s.key<=ck)onKey=s.key;
+    items.push([s.key,t,ind]);
+  });
+  items.forEach(function(it){h+='<button class="jump'+(it[2]?' ind':'')+(it[0]===onKey?' on':'')+'" data-k="'+it[0]+'">'+it[1]+'</button>'});
+  h+='<h2 style="margin-top:18px">📜 Crta prapovijesti</h2><p class="hint">Od najstarijeg prema najmlađem.</p>';
+  var last=null;
+  CRTA.forEach(function(c,i){
+    if(c.st!==last){last=c.st;h+='<div class="ban" style="background:'+ST[c.st].c+'">'+ST[c.st].ic+' '+ST[c.st].n.toUpperCase()+' · '+ST[c.st].who+'</div>'}
+    h+=seen[i]?'<div class="it"><span>'+c.ic+'</span><span><b>'+c.t+'</b><span class="yr">'+c.y+'</span></span></div>'
+             :'<div class="it lock"><span>❓</span><span>još nije otključano</span></div>';
+  });
+  p.innerHTML=h;$('ov').classList.add('on');
+  [].forEach.call(p.querySelectorAll('.jump'),function(b){b.onclick=function(){
+    var k=+b.dataset.k;closeCrta();
+    for(var i=0;i<FLOW.length;i++)if(FLOW[i].key===k){cur=i;break}
+    render();
+  }});
+  $('ovx').onclick=closeCrta;
+}
+function closeCrta(){$('ov').classList.remove('on')}
+$('crtaBtn').onclick=openCrta;
+$('ov').onclick=function(e){if(e.target.id==='ov')closeCrta()};
+
+/* ---------- prikaz koraka ---------- */
+function render(){
+  var s=FLOW[cur];
+  main.innerHTML='';main.scrollTop=0;
+  if(s.crta!=null)seen[s.crta]=true;
+  back.disabled=cur===0||s.k==='end';
+  R[s.k](s);
+  hdr();save();
+}
+var R={};
+R.intro=function(){
+  main.innerHTML='<h1>Prapovijest u 3 koraka</h1>'+
+  '<p>Kroz prapovijest ljudi su mijenjali <b>oruđe</b>, a novo oruđe promijenilo im je <b>cijeli život</b>.</p>'+
+  stair('pal')+'<div class="arrow">▼</div>'+stair('neo')+'<div class="arrow">▼</div>'+stair('met')+
+  '<div class="box"><b>Glavno pravilo</b>Novo oruđe → novi način života.</div>'+
+  '<p class="hint">Traje oko 25 do 30 minuta. Nakon svake kartice slijedi pitanje. Godine su tu da otprilike znaš kada, ali najvažniji je <b>redoslijed</b>. Gumb „☰ Sadržaj“ gore desno vodi na bilo koji dio i pokazuje cijelu crtu. Napredak se sprema: ako izađeš, sve se nastavlja tamo gdje je bilo.</p>';
+  setGo('Kreni →',true);
+};
+function stair(k){var s=ST[k];return '<div class="stair" style="background:'+s.c+'"><b>'+s.ic+' '+s.n+'</b><small>'+s.who+' · '+s.tool+'</small></div>'}
+R.stage=function(s){
+  var t=ST[s.st],n={pal:1,neo:2,met:3}[s.st];
+  main.innerHTML='<span class="tag" style="background:'+t.c+'">KORAK '+n+' OD 3</span>'+
+  '<div class="big">'+t.ic+'</div><h1>'+t.n+'</h1><p class="hint" style="margin-top:-6px">('+t.s+')</p>'+
+  '<div class="rows"><div><span>Tko</span>'+t.who+'</div><div><span>Kako žive</span>'+t.life+'</div><div><span>Oruđe</span>'+t.tool+'</div></div>'+
+  '<div class="box"><b>Pamtilica</b>'+t.mem+'</div>';
+  setGo('Dalje →',true);
+};
+R.card=function(s){
+  var t=ST[s.st],h='<span class="tag" style="background:'+t.c+'">'+t.n.toUpperCase()+'</span><span class="year">'+s.y+'</span>'+
+  '<h2><span class="ic">'+s.ic+'</span>'+s.t+'</h2><div class="body">'+s.b+'</div>'+(s.extra||'')+
+  (s.box?'<div class="box"><b>'+s.box[0]+'</b>'+s.box[1]+'</div>':'')+
+  (s.terms?'<div class="terms"><span class="lbl">Ključni pojmovi</span>'+s.terms.map(function(x){return '<span class="term">'+x+'</span>'}).join('')+'</div>':'');
+  if(s.crta!=null){
+    var i=s.crta,c=CRTA[i];
+    h+='<div class="onl" style="--c:'+t.c+'">'+(i>0?'<div class="pv">↑ prije toga: '+CRTA[i-1].ic+' '+CRTA[i-1].t+'</div>':'<div class="pv">Ovdje počinje crta.</div>')+
+       '<div class="nw">● sada: '+c.ic+' '+c.t+'</div><div class="pv">korak '+(i+1)+' od '+CRTA.length+' na crti</div></div>';
+  }
+  main.innerHTML=h;
+  setGo('Dalje →',true);
+};
+R.sec=function(s){
+  var x=s.x;
+  if(s.review){
+    var n=FLOW.length;
+    x=wrong.filter(function(id){var o=FLOW.filter(function(f){return f.id===id})[0];return o&&!o.noReview}).length;
+    x=x?'Na <b>'+x+'</b> pitanja bilo je greške. Riješi ih još jednom.':'Nije bilo nijedne greške. Svaka čast!';
+  }
+  main.innerHTML='<div class="big">'+s.ic+'</div><h1>'+s.t+'</h1><p>'+x+'</p>';
+  setGo('Dalje →',true);
+};
+R.end=function(){
+  var pct=tot?Math.round(ok/tot*100):0;
+  main.innerHTML='<div class="big">🎉</div><h1>Gotovo!</h1>'+
+  '<p>Prvi put točno: <b>'+ok+' od '+tot+'</b> ('+pct+' %).'+(rTot?'<br>U ponavljanju točno: <b>'+rOk+' od '+rTot+'</b>.':'')+'</p>'+
+  '<div class="box"><b>Zapamti tri rečenice</b>'+
+  '1. <b>Starije kameno doba</b>: okresani kamen i vatra → lovci i skupljači, <b>nomadi</b>.<br>'+
+  '2. <b>Mlađe kameno doba</b>: poljodjelstvo i stočarstvo → <b>sjedioci</b>, naselja, keramika (<b>neolitička revolucija</b>).<br>'+
+  '3. <b>Metalno doba</b>: bakar → bronca → željezo → zanimanja, trgovina, ratovi, <b>prve države</b>.</div>';
+  setGo('Ispočetka ↺',true,function(){try{localStorage.removeItem(SK)}catch(e){}location.reload()});
+};
+
+/* ---------- pitanja ---------- */
+R.q=function(s){
+  var t=ST[s.st];
+  main.appendChild(el('div','qlbl',(s.rev?'🔁 Ponavljanje · ':'')+'Pitanje'));
+  main.appendChild(el('div','q',s.q));
+  var area=el('div');main.appendChild(area);
+  setGo('Dalje →',false);
+  Q[s.t](s,area);
+};
+function result(s,good,extra){
+  if(!done[s.id]){
+    done[s.id]=true;
+    if(s.rev){rTot++;if(good)rOk++}
+    else{tot++;if(good)ok++;else if(wrong.indexOf(s.id)<0)wrong.push(s.id)}
+  }
+  var h='<b class="h">'+(good?PRAISE[Math.floor(Math.random()*PRAISE.length)]:'Ne baš.')+'</b>'+(extra||'')+(s.ex?' '+s.ex:'');
+  if(!good&&!s.rev&&!s.noReview)h+='<div class="hint">Ovo pitanje vraća se u završnom krugu.</div>';
+  var f=el('div','fb '+(good?'y':'n'),h);main.appendChild(f);
+  setGo('Dalje →',true);
+  setTimeout(function(){f.scrollIntoView({behavior:'smooth',block:'nearest'})},50);
+}
+function shake(e){e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
+
+var Q={};
+Q.pick=function(s,area){
+  var btns=[],fin=false;
+  shuffle(idx(s.o.length)).forEach(function(i){
+    var b=el('button','opt',s.o[i]);btns[i]=b;area.appendChild(b);
+    b.onclick=function(){
+      if(fin)return;fin=true;
+      var good=i===s.a;
+      b.classList.add(good?'ok':'bad');btns[s.a].classList.add('ok');
+      result(s,good,good?'':' Točno je: <b>'+s.o[s.a]+'</b>.');
+    };
+  });
+};
+Q.multi=function(s,area){
+  var sel={},btns=[],fin=false;
+  area.appendChild(el('div','hint','Označi sve točne, pa dodirni „Provjeri“.'));
+  shuffle(idx(s.o.length)).forEach(function(i){
+    var b=el('button','opt',s.o[i]);btns[i]=b;area.appendChild(b);
+    b.onclick=function(){
+      if(fin)return;sel[i]=!sel[i];b.classList.toggle('sel',!!sel[i]);
+      setGo('Provjeri',Object.keys(sel).some(function(k){return sel[k]}),check);
+    };
+  });
+  setGo('Provjeri',false,check);
+  function check(){
+    fin=true;var good=true;
+    s.o.forEach(function(_,i){
+      var want=s.a.indexOf(i)>-1,got=!!sel[i];
+      btns[i].classList.remove('sel');
+      if(want&&got)btns[i].classList.add('ok');
+      else if(want&&!got){btns[i].classList.add('miss');good=false}
+      else if(!want&&got){btns[i].classList.add('bad');good=false}
+    });
+    result(s,good,good?'':' Točni su: <b>'+s.a.map(function(i){return s.o[i]}).join(', ')+'</b>.');
+  }
+};
+Q.tf=function(s,area){
+  area.insertBefore(el('div','hint','Je li ova tvrdnja točna?'),area.firstChild);
+  var w=el('div','tf'),fin=false;area.appendChild(w);
+  [['DA',true],['NE',false]].forEach(function(p){
+    var b=el('button','opt',p[0]);w.appendChild(b);
+    b.onclick=function(){
+      if(fin)return;fin=true;
+      var good=p[1]===s.a;b.classList.add(good?'ok':'bad');
+      var ex=s.a?' Tvrdnja je <b>točna</b>.':' Tvrdnja je <b>netočna</b>. Ispravno: <b>'+s.fix+'</b>';
+      result(s,good,ex);
+    };
+  });
+};
+Q.order=function(s,area){
+  var n=s.items.length,picked=[],fin=false;
+  var bank=shuffled(n);
+  area.appendChild(el('div','hint','Dodiruj redom, od prvoga. Dodirom na upisani red vraćaš ga natrag.'));
+  var slots=el('div','slots'),chips=el('div','chips');
+  area.appendChild(slots);area.appendChild(chips);
+  var chipEls={};
+  bank.forEach(function(i){
+    var c=el('button','chip',s.items[i]);chipEls[i]=c;chips.appendChild(c);
+    c.onclick=function(){if(fin||c.classList.contains('used'))return;picked.push(i);c.classList.add('used');draw()};
+  });
+  function draw(){
+    slots.innerHTML='';
+    for(var k=0;k<n;k++){
+      (function(k){
+        var has=k<picked.length;
+        var b=el('button','slot'+(has?'':' empty'),'<span class="n">'+(k+1)+'.</span><span>'+(has?s.items[picked[k]]:'…')+'</span>');
+        if(has)b.onclick=function(){if(fin)return;var v=picked.splice(k,1)[0];chipEls[v].classList.remove('used');draw()};
+        slots.appendChild(b);
+      })(k);
+    }
+    setGo('Provjeri',picked.length===n,check);
+  }
+  draw();
+  function check(){
+    fin=true;var good=true;
+    [].forEach.call(slots.children,function(b,k){var r=picked[k]===k;b.classList.add(r?'ok':'bad');if(!r)good=false});
+    chips.style.display='none';
+    result(s,good,good?'':'<div style="margin-top:6px">Ispravan redoslijed:<br>'+s.items.map(function(x,k){return (k+1)+'. '+x}).join('<br>')+'</div>');
+  }
+};
+Q.match=function(s,area){
+  var n=s.pairs.length,mist=0,matched=0,selL=null,selR=null;
+  area.appendChild(el('div','hint','Dodirni pojam lijevo, pa njegov par desno.'));
+  var w=el('div','mcols'),L=el('div','col'),Rc=el('div','col');w.appendChild(L);w.appendChild(Rc);area.appendChild(w);
+  var lb=[],rb=[];
+  shuffle(idx(n)).forEach(function(i){var b=el('button','chip',s.pairs[i][0]);b.dataset.i=i;lb.push(b);L.appendChild(b);b.onclick=function(){pick('L',b)}});
+  shuffled(n).forEach(function(i){var b=el('button','chip',s.pairs[i][1]);b.dataset.i=i;rb.push(b);Rc.appendChild(b);b.onclick=function(){pick('R',b)}});
+  function pick(side,b){
+    if(b.classList.contains('ok'))return;
+    if(side==='L'){if(selL)selL.classList.remove('sel');selL=b}else{if(selR)selR.classList.remove('sel');selR=b}
+    b.classList.add('sel');
+    if(selL&&selR){
+      var a=selL,c=selR;selL=selR=null;a.classList.remove('sel');c.classList.remove('sel');
+      if(a.dataset.i===c.dataset.i){a.classList.add('ok');c.classList.add('ok');a.disabled=c.disabled=true;matched++;
+        if(matched===n)result(s,mist===0,mist?' Bilo je '+mist+' krivih spajanja, ali sad je sve na mjestu.':'');}
+      else{mist++;a.classList.add('bad');c.classList.add('bad');shake(a);shake(c);
+        setTimeout(function(){a.classList.remove('bad');c.classList.remove('bad')},600)}
+    }
+  }
+};
+Q.sort=function(s,area){
+  var left=s.items.length,mist=0,sel=null;
+  area.appendChild(el('div','hint','Dodirni pojam, pa stupac u koji pripada.'));
+  var chips=el('div','chips'),bw=el('div','buckets');area.appendChild(chips);area.appendChild(bw);
+  shuffle(idx(s.items.length)).forEach(function(i){
+    var c=el('button','chip',s.items[i][0]);c.dataset.b=s.items[i][1];chips.appendChild(c);
+    c.onclick=function(){if(sel)sel.classList.remove('sel');sel=c;c.classList.add('sel')};
+  });
+  s.b.forEach(function(name,bi){
+    var b=el('button','bucket','<span class="bn">'+name+'</span>');bw.appendChild(b);
+    b.onclick=function(){
+      if(!sel)return;
+      var c=sel;
+      if(+c.dataset.b===bi){
+        b.appendChild(el('span','in',c.textContent));c.remove();sel=null;left--;
+        if(left===0)result(s,mist===0,mist?' Bilo je '+mist+' krivih poteza, ali sad je sve na mjestu.':'');
+      }else{mist++;c.classList.add('bad');shake(c);shake(b);setTimeout(function(){c.classList.remove('bad')},600)}
+    };
+  });
+};
+
+render();
+})();
+</script>
+</body>
+</html>

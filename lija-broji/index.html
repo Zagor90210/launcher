@@ -1,0 +1,1006 @@
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&display=swap">
+<title>Lija Broji</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #EAF4FF;
+    --bg-2: #DCEBFF;
+    --surface: #FFFFFF;
+    --surface-2: #F3F8FF;
+    --ink: #1B2A4A;
+    --ink-soft: #4C5D82;
+    --muted: #7688AC;
+    --line: #D6E4F7;
+    --accent: #FF7A45;
+    --accent-ink: #7A2E0C;
+    --accent-soft: #FFE3D4;
+    --good: #1F9E78;
+    --good-soft: #D6F5EA;
+    --warn: #C97A00;
+    --warn-soft: #FFEBC2;
+    --bad-soft: #FFE2E0;
+    --bad-ink: #A3341F;
+    --pv-s: #8B5CF6;
+    --pv-s-soft: #EDE4FF;
+    --pv-d: #2F6FED;
+    --pv-d-soft: #DCE9FF;
+    --pv-j: #FF7A45;
+    --pv-j-soft: #FFE3D4;
+    --shadow: 0 18px 40px -18px rgba(27, 42, 74, 0.35);
+    --shadow-sm: 0 8px 18px -10px rgba(27, 42, 74, 0.3);
+    --radius-card: 26px;
+    --radius-tile: 16px;
+    --radius-pill: 999px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0F1730;
+      --bg-2: #0B1226;
+      --surface: #182142;
+      --surface-2: #131B38;
+      --ink: #EAF0FF;
+      --ink-soft: #B9C6EA;
+      --muted: #8393BE;
+      --line: #2B3760;
+      --accent: #FF9466;
+      --accent-ink: #FFE1CC;
+      --accent-soft: #3A2417;
+      --good: #4FD8AC;
+      --good-soft: #143327;
+      --warn: #FFC24D;
+      --warn-soft: #3A2E0C;
+      --bad-soft: #3A1712;
+      --bad-ink: #FFB4A6;
+      --pv-s: #B7A0FF;
+      --pv-s-soft: #251C42;
+      --pv-d: #7AA2FF;
+      --pv-d-soft: #16233F;
+      --pv-j: #FF9466;
+      --pv-j-soft: #3A2417;
+      --shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+      --shadow-sm: 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0F1730;
+    --bg-2: #0B1226;
+    --surface: #182142;
+    --surface-2: #131B38;
+    --ink: #EAF0FF;
+    --ink-soft: #B9C6EA;
+    --muted: #8393BE;
+    --line: #2B3760;
+    --accent: #FF9466;
+    --accent-ink: #FFE1CC;
+    --accent-soft: #3A2417;
+    --good: #4FD8AC;
+    --good-soft: #143327;
+    --warn: #FFC24D;
+    --warn-soft: #3A2E0C;
+    --bad-soft: #3A1712;
+    --bad-ink: #FFB4A6;
+    --pv-s: #B7A0FF;
+    --pv-s-soft: #251C42;
+    --pv-d: #7AA2FF;
+    --pv-d-soft: #16233F;
+    --pv-j: #FF9466;
+    --pv-j-soft: #3A2417;
+    --shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+    --shadow-sm: 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background:
+      radial-gradient(60% 50% at 15% 0%, var(--bg-2), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: 'Nunito', system-ui, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+
+  .stars-bg {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0;
+    transition: opacity .4s ease;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .stars-bg { opacity: .55; }
+  }
+  :root[data-theme="dark"] .stars-bg { opacity: .55; }
+
+  .app {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  h1, h2, h3 { font-family: 'Baloo 2', 'Nunito', sans-serif; margin: 0; text-wrap: balance; }
+
+  /* ---------- TOPBAR ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px;
+  }
+  .mascot-badge {
+    width: 52px; height: 52px; flex: none;
+    background: var(--surface);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sm);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .mascot-badge svg { width: 44px; height: 44px; }
+  .brand { flex: 1; min-width: 0; }
+  .brand h1 { font-size: 21px; color: var(--ink); }
+  .brand p { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .icon-btn {
+    width: 42px; height: 42px; flex: none;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(.93); }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  /* ---------- STATS STRIP ---------- */
+  .stats-strip {
+    display: flex;
+    gap: 8px;
+  }
+  .stat-chip {
+    flex: 1;
+    background: var(--surface);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-chip svg { width: 22px; height: 22px; flex: none; }
+  .stat-chip .num {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .stat-chip .lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .stat-chip .txt { display: flex; flex-direction: column; gap: 1px; }
+  .star-row { display: flex; gap: 2px; }
+  .star-row svg { width: 15px; height: 15px; }
+
+  /* ---------- MAIN CARD ---------- */
+  .stage {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    padding: 20px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 420px;
+  }
+
+  .method-tag {
+    align-self: flex-start;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+  }
+
+  /* ---------- COLUMN GRID (S D J) ---------- */
+  .board {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 14px 12px 10px;
+  }
+  .board-grid {
+    display: grid;
+    grid-template-columns: 30px repeat(3, 1fr);
+    align-items: center;
+    row-gap: 4px;
+  }
+  .board-grid .rowlabel { font-size: 20px; font-weight: 800; color: var(--muted); text-align: center; font-family: 'Baloo 2', sans-serif; }
+  .place-head {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    padding: 3px 0 6px;
+  }
+  .place-head.s { color: var(--pv-s); }
+  .place-head.d { color: var(--pv-d); }
+  .place-head.j { color: var(--pv-j); }
+
+  .digit-tile {
+    justify-self: center;
+    width: 44px; height: 50px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+    border-radius: 12px;
+    color: var(--ink);
+  }
+  .digit-tile.empty { color: transparent; }
+  .digit-tile.s { background: var(--pv-s-soft); }
+  .digit-tile.d { background: var(--pv-d-soft); }
+  .digit-tile.j { background: var(--pv-j-soft); }
+  .digit-tile.ghost { background: transparent; border: 1.5px dashed var(--line); }
+  .digit-tile.solved { outline: 2.5px solid var(--good); outline-offset: -2.5px; }
+  .digit-tile.filling { animation: pop .3s ease; }
+  @keyframes pop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  .board-divider {
+    grid-column: 1 / -1;
+    height: 4px;
+    background: var(--ink);
+    opacity: .82;
+    border-radius: 3px;
+    margin: 6px 0 2px;
+  }
+  .op-tile { font-family: 'Baloo 2', sans-serif; font-size: 24px; text-align: center; color: var(--muted); }
+
+  /* ---------- STEP PANEL ---------- */
+  .step-panel { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .step-eyebrow {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+  }
+  .step-eyebrow .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .step-eyebrow .dot.s { background: var(--pv-s); }
+  .step-eyebrow .dot.d { background: var(--pv-d); }
+  .step-eyebrow .dot.j { background: var(--pv-j); }
+
+  .prompt {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: clamp(22px, 6.5vw, 27px);
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .prompt .op-color-s { color: var(--pv-s); }
+  .prompt .op-color-d { color: var(--pv-d); }
+  .prompt .op-color-j { color: var(--pv-j); }
+
+  .helper-text { font-size: 14.5px; color: var(--ink-soft); font-weight: 600; line-height: 1.5; }
+
+  .answer-row { display: flex; align-items: center; gap: 10px; }
+  .answer-row input {
+    flex: 1;
+    min-width: 0;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 26px;
+    text-align: center;
+    padding: 12px 8px;
+    border-radius: 16px;
+    border: 2.5px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    min-height: 58px;
+  }
+  .answer-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+
+  .btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 16.5px;
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 15px 22px;
+    min-height: 54px;
+    cursor: pointer;
+    color: #fff;
+    background: var(--ink);
+    box-shadow: var(--shadow-sm);
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 78%, black 12%)); }
+  .btn.good { background: linear-gradient(180deg, var(--good), color-mix(in srgb, var(--good) 78%, black 12%)); }
+  .btn.ghost { background: var(--surface-2); color: var(--ink); border: 2px solid var(--line); }
+  .btn.block { width: 100%; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+
+  .feedback {
+    border-radius: 16px;
+    padding: 13px 15px;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.bad { background: var(--bad-soft); color: var(--bad-ink); }
+  .feedback.good { background: var(--good-soft); color: var(--good); }
+  .feedback.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .finale { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 6px 0 2px; }
+  .finale .result-num { font-family: 'Baloo 2', sans-serif; font-size: 52px; color: var(--good); font-variant-numeric: tabular-nums; }
+  .finale .result-lbl { font-size: 13px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .earned-star { display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--warn); font-size: 15px; }
+  .earned-star svg { width: 20px; height: 20px; }
+
+  /* ---------- MASCOT SPEECH ---------- */
+  .mascot-row { display: flex; align-items: flex-end; gap: 10px; }
+  .mascot-row .mascot-lg { width: 56px; height: 56px; flex: none; }
+  .speech {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 16px 16px 16px 4px;
+    padding: 10px 13px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- DRAWER ---------- */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(9, 14, 30, .45);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 20;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 18px 20px max(18px, env(safe-area-inset-bottom));
+    box-shadow: 0 -20px 50px -20px rgba(0,0,0,.4);
+    transform: translateY(105%);
+    transition: transform .25s ease;
+    display: flex; flex-direction: column; gap: 14px;
+    max-width: 440px; margin: 0 auto;
+  }
+  .drawer.open { transform: translateY(0); }
+  .drawer h2 { font-size: 19px; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .setting-row:first-of-type { border-top: none; }
+  .setting-row .lbl { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .setting-row .sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .switch { position: relative; width: 52px; height: 30px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch .track { position: absolute; inset: 0; background: var(--line); border-radius: var(--radius-pill); transition: background .2s; }
+  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform .2s; }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track + .thumb { transform: translateX(22px); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001s !important; transition-duration: .001s !important; }
+  }
+</style>
+
+<canvas class="stars-bg" id="starsBg"></canvas>
+
+<div class="app">
+
+  <div class="topbar">
+    <div class="mascot-badge" id="mascotBadge"></div>
+    <div class="brand">
+      <h1>Lija Broji</h1>
+      <p>Zbrajanje i oduzimanje, korak po korak</p>
+    </div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Postavke">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    </button>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-chip" title="Zvjezdice u ovoj seriji">
+      <div class="star-row" id="starRow"></div>
+      <div class="txt"><span class="num" id="starCount">0/5</span><span class="lbl">Zvjezdice</span></div>
+    </div>
+    <div class="stat-chip" title="Niz točnih zadataka zaredom">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2c1 4-3 5-3 9a5 5 0 0 0 10 0c0-2-1-3-1-3s.5 2-1 3c.5-3-2-4-2-7 0 0-1 2-3 2s0-3 0-4z" fill="#FF7A45"/></svg>
+      <div class="txt"><span class="num" id="streakCount">0</span><span class="lbl">Niz</span></div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="Postavke">
+  <h2>Postavke</h2>
+  <div class="setting-row">
+    <div>
+      <div class="lbl">Austrijska metoda</div>
+      <div class="sub">Kod oduzimanja: dodajemo 1 donjoj desetici umjesto da oduzimamo od gornje</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="metodaToggle">
+      <span class="track"></span>
+      <span class="thumb"></span>
+    </label>
+  </div>
+  <div class="setting-row">
+    <div>
+      <div class="lbl">Resetiraj napredak</div>
+      <div class="sub">Briše zvjezdice i najbolji niz spremljene na ovom uređaju</div>
+    </div>
+    <button class="btn ghost" id="resetStatsBtn">Reset</button>
+  </div>
+  <button class="btn primary block" id="closeDrawerBtn">Zatvori</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ============================================================
+  // MASKOTA (lisica) — jednostavan inline SVG, mijenja izraz lica
+  // ============================================================
+  function faceSVG(state, big) {
+    var eyes, mouth, blush = '';
+    if (state === 'yay') {
+      eyes = '<path d="M31 45c3-4 9-4 12 0" stroke="#3A2417" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M57 45c3-4 9-4 12 0" stroke="#3A2417" stroke-width="4" stroke-linecap="round" fill="none"/>';
+      mouth = '<path d="M38 60c6 8 18 8 24 0" stroke="#3A2417" stroke-width="4" stroke-linecap="round" fill="none"/>';
+      blush = '<ellipse cx="26" cy="58" rx="7" ry="4.5" fill="#FF9E7A" opacity=".7"/><ellipse cx="74" cy="58" rx="7" ry="4.5" fill="#FF9E7A" opacity=".7"/>';
+    } else if (state === 'hmm') {
+      eyes = '<circle cx="37" cy="46" r="4.5" fill="#3A2417"/><circle cx="63" cy="46" r="4.5" fill="#3A2417"/><path d="M53 38l12-4" stroke="#3A2417" stroke-width="3.5" stroke-linecap="round"/>';
+      mouth = '<path d="M40 62q10-4 20 0" stroke="#3A2417" stroke-width="4" stroke-linecap="round" fill="none"/>';
+    } else if (state === 'think') {
+      eyes = '<circle cx="37" cy="46" r="4.5" fill="#3A2417"/><circle cx="63" cy="44" r="4.5" fill="#3A2417"/>';
+      mouth = '<circle cx="50" cy="61" r="4" fill="#3A2417"/>';
+    } else {
+      eyes = '<circle cx="37" cy="45" r="4.5" fill="#3A2417"/><circle cx="63" cy="45" r="4.5" fill="#3A2417"/>';
+      mouth = '<path d="M42 60q8 5 16 0" stroke="#3A2417" stroke-width="4" stroke-linecap="round" fill="none"/>';
+    }
+    return (
+      '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+      '<polygon points="16,30 30,4 42,34" fill="#E86A34"/>' +
+      '<polygon points="84,30 70,4 58,34" fill="#E86A34"/>' +
+      '<polygon points="20,27 29,10 36,30" fill="#FFDDC2"/>' +
+      '<polygon points="80,27 71,10 64,30" fill="#FFDDC2"/>' +
+      '<ellipse cx="50" cy="54" rx="37" ry="33" fill="#F2793A"/>' +
+      '<path d="M50 40c14 0 24 11 22 26-2 12-12 18-22 18s-20-6-22-18c-2-15 8-26 22-26z" fill="#FFF3E4"/>' +
+      blush + eyes +
+      '<ellipse cx="50" cy="55" rx="5" ry="4" fill="#3A2417"/>' +
+      mouth +
+      '</svg>'
+    );
+  }
+  var mascotBadge = document.getElementById('mascotBadge');
+  function setMascot(state) { mascotBadge.innerHTML = faceSVG(state); }
+  setMascot('idle');
+
+  function iconStar(filled) {
+    return '<svg viewBox="0 0 24 24"><path d="M12 2.5l3 6.5 7 .8-5.2 4.9L18.2 21 12 17.3 5.8 21l1.4-6.3L2 9.8l7-.8z" fill="' + (filled ? '#FFB020' : 'none') + '" stroke="#FFB020" stroke-width="1.6"/></svg>';
+  }
+
+  // ============================================================
+  // POHRANA (localStorage, po ovom uređaju)
+  // ============================================================
+  var STORE_KEY = 'lija-broji:v1';
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return {};
+      return JSON.parse(raw) || {};
+    } catch (e) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  var store = loadStore();
+
+  // ============================================================
+  // STANJE
+  // ============================================================
+  var state = {
+    metoda: store.metoda === 'austrijska' ? 'austrijska' : 'klasicna',
+    zvjezdiceUSeriji: 0,
+    niz: 0,
+    najboljiNiz: store.najboljiNiz || 0,
+
+    zadatak: null,   // trenutni generirani zadatak
+    korak: 'jedinice1', // jedinice1 -> (usporedba ->) posudba -> desetice -> stotice -> gotovo
+    krivihNaKoraku: 0,
+    korisnikPrenio: 0
+  };
+
+  document.getElementById('metodaToggle').checked = state.metoda === 'austrijska';
+
+  // ============================================================
+  // GENERATOR ZADATAKA — brojevi 10-99, uvijek s prijelazom (posudba/prijenos)
+  // Pamti zadnjih 50 zadataka da se isti par brojeva ne ponovi prerano.
+  // ============================================================
+  function nasumBroj(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  var POVIJEST_MAX = 50;
+  var povijestZadataka = [];
+  function zapamtiZadatak(kljuc) {
+    povijestZadataka.push(kljuc);
+    if (povijestZadataka.length > POVIJEST_MAX) povijestZadataka.shift();
+  }
+
+  function generirajZadatak() {
+    for (var pokusaj = 0; pokusaj < 2000; pokusaj++) {
+      var op = Math.random() < 0.5 ? '+' : '-';
+      var b1 = nasumBroj(10, 99);
+      var b2 = nasumBroj(10, 99);
+      var d1 = Math.floor(b1 / 10), j1 = b1 % 10;
+      var d2 = Math.floor(b2 / 10), j2 = b2 % 10;
+
+      var kljuc = b1 + op + b2;
+      if (povijestZadataka.indexOf(kljuc) !== -1) continue;
+
+      if (op === '+') {
+        if (j1 + j2 < 10) continue;
+        var ukupnoJ = j1 + j2;
+        var rezJ = ukupnoJ % 10;
+        var prenesi = 1; // max 9+9=18, uvijek prenosimo točno 1
+        var ukupnoD = d1 + d2 + prenesi;
+        var rezS = ukupnoD >= 10 ? 1 : 0;
+        var rezD = ukupnoD >= 10 ? ukupnoD - 10 : ukupnoD;
+        zapamtiZadatak(kljuc);
+        return {
+          b1: b1, b2: b2, op: '+', d1: d1, j1: j1, d2: d2, j2: j2,
+          prenesi: prenesi, rezJ: rezJ, rezD: rezD, rezS: rezS, sumaD: ukupnoD,
+          rezultat: rezS * 100 + rezD * 10 + rezJ
+        };
+      } else {
+        if (!(j1 < j2 && (d1 - d2 - 1) >= 0)) continue;
+        var rezJ2 = j1 + 10 - j2;
+        var rezD2 = d1 - d2 - 1;
+        zapamtiZadatak(kljuc);
+        return {
+          b1: b1, b2: b2, op: '-', d1: d1, j1: j1, d2: d2, j2: j2,
+          prenesi: 1, rezJ: rezJ2, rezD: rezD2, rezS: 0, sumaD: rezD2,
+          rezultat: rezD2 * 10 + rezJ2
+        };
+      }
+    }
+    // sigurnosna mreža (ne bi se trebala nikad koristiti)
+    return { b1: 32, b2: 15, op: '-', d1: 3, j1: 2, d2: 1, j2: 5, prenesi: 1, rezJ: 7, rezD: 1, rezS: 0, sumaD: 1, rezultat: 17 };
+  }
+
+  // ============================================================
+  // POMOĆNO: crtanje S/D/J stupca
+  // ============================================================
+  function board(z, opts) {
+    opts = opts || {};
+    var showS = opts.showS;
+    var solvedJ = opts.solvedJ, solvedD = opts.solvedD, solvedS = opts.solvedS;
+    var animJ = opts.animJ, animD = opts.animD, animS = opts.animS;
+
+    function opTile(cls, val, solved, ghost, anim) {
+      var classes = 'digit-tile ' + cls;
+      if (val === null || val === undefined) { classes += ' ghost'; val = ''; }
+      if (solved) classes += ' solved';
+      if (anim) classes += ' filling';
+      return '<div class="' + classes + '">' + val + '</div>';
+    }
+
+    var resS1 = '', resS2 = '';
+    if (showS) {
+      resS1 = opTile('s empty', '', false, true);
+      resS2 = opTile('s empty', '', false, true);
+    }
+
+    return (
+      '<div class="board">' +
+        '<div class="board-grid">' +
+          '<div></div>' +
+          (showS ? '<div class="place-head s">S</div>' : '<div></div>') +
+          '<div class="place-head d">D</div>' +
+          '<div class="place-head j">J</div>' +
+
+          '<div class="rowlabel"></div>' +
+          (showS ? resS1 : '<div></div>') +
+          opTile('d', z.d1) +
+          opTile('j', z.j1) +
+
+          '<div class="op-tile">' + (z.op === '+' ? '+' : '−') + '</div>' +
+          (showS ? resS2 : '<div></div>') +
+          opTile('d', z.d2) +
+          opTile('j', z.j2) +
+
+          '<div class="board-divider"></div>' +
+
+          '<div class="rowlabel">=</div>' +
+          (showS ? opTile('s', solvedS ? z.rezS : null, solvedS, false, animS) : '<div></div>') +
+          opTile('d', solvedD ? z.rezD : null, solvedD, false, animD) +
+          opTile('j', solvedJ ? z.rezJ : null, solvedJ, false, animJ) +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  // ============================================================
+  // PRIKAZ
+  // ============================================================
+  var stage = document.getElementById('stage');
+
+  function metodaTag() {
+    return '<div class="method-tag">' + (state.metoda === 'austrijska' ? 'Austrijska metoda' : 'Klasična metoda') + '</div>';
+  }
+
+  function eyebrow(pv, text) {
+    return '<div class="step-eyebrow"><span class="dot ' + pv + '"></span>' + text + '</div>';
+  }
+
+  function render() {
+    var z = state.zadatak;
+    var korak = state.korak;
+    var html = '';
+
+    html += metodaTag();
+
+    var showS = z.op === '+' && z.rezS === 1;
+    var solvedJ = ['desetice', 'stotice', 'gotovo'].indexOf(korak) !== -1 || (korak === 'posudba' && false);
+    var solvedD = ['stotice', 'gotovo'].indexOf(korak) !== -1;
+    var solvedS = korak === 'gotovo';
+
+    html += board(z, { showS: showS, solvedJ: solvedJ, solvedD: solvedD, solvedS: solvedS });
+
+    html += '<div class="step-panel">';
+
+    if (korak === 'jedinice1') {
+      if (z.op === '+') {
+        html += eyebrow('j', 'Korak 1 · Jedinice');
+        html += '<div class="prompt">' + z.j1 + ' <span class="op-color-j">+</span> ' + z.j2 + ' = ?</div>';
+        html += '<div class="helper-text">Zbroji jedinice oba broja.</div>';
+        html += answerRow('inJedinice');
+        html += feedbackBox('fbJedinice');
+      } else {
+        html += eyebrow('j', 'Korak 1 · Usporedi jedinice');
+        html += '<div class="prompt">' + z.j1 + ' <span class="op-color-j">−</span> ' + z.j2 + '</div>';
+        html += '<div class="helper-text">Je li ' + z.j1 + ' veće ili manje od ' + z.j2 + '?</div>';
+        html += '<div class="btn-row"><button class="btn ghost" id="cmpVece">Veće je</button><button class="btn ghost" id="cmpManje">Manje je</button></div>';
+        html += feedbackBox('fbUsporedba');
+      }
+    }
+
+    if (korak === 'posudba') {
+      html += eyebrow('j', 'Posudba');
+      if (state.metoda === 'austrijska') {
+        html += '<div class="prompt">' + z.j1 + ' + 10 <span class="op-color-j">−</span> ' + z.j2 + ' = ?</div>';
+        html += '<div class="helper-text">Gornjoj jedinici dodajemo 10 jer smo posudili — donjoj desetici to ćemo kasnije vratiti.</div>';
+      } else {
+        html += '<div class="prompt">' + z.j1 + ' + 10 <span class="op-color-j">−</span> ' + z.j2 + ' = ?</div>';
+        html += '<div class="helper-text">Posudili smo 1 deseticu, pa jedinicama dodajemo 10 prije oduzimanja.</div>';
+      }
+      html += answerRow('inPosudba');
+      html += feedbackBox('fbPosudba');
+    }
+
+    if (korak === 'desetice') {
+      html += eyebrow('d', 'Korak 2 · Desetice');
+      if (z.op === '+') {
+        html += '<div class="prompt">' + z.d1 + ' <span class="op-color-d">+</span> ' + z.d2 + ' + 1 <span class="helper-text" style="display:inline;font-size:15px;">(preneseno)</span> = ?</div>';
+        html += '<div class="helper-text">Ne zaboravi dodati deseticu koju smo prenijeli.</div>';
+      } else if (state.metoda === 'austrijska') {
+        html += '<div class="prompt">' + z.d1 + ' <span class="op-color-d">−</span> (' + z.d2 + ' + 1) = ?</div>';
+        html += '<div class="helper-text">Donjoj desetici dodajemo 1, jer smo posudili — pa tek onda oduzimamo.</div>';
+      } else {
+        html += '<div class="prompt">' + z.d1 + ' <span class="op-color-d">−</span> ' + z.d2 + ' − 1 = ?</div>';
+        html += '<div class="helper-text">Gornja desetica je manja za 1, jer smo iz nje posudili.</div>';
+      }
+      html += answerRow('inDesetice');
+      html += feedbackBox('fbDesetice');
+    }
+
+    if (korak === 'stotice') {
+      var ukupnoD = z.d1 + z.d2 + 1;
+      html += eyebrow('s', 'Korak 3 · Stotice');
+      html += '<div class="prompt">' + z.d1 + ' <span class="op-color-d">+</span> ' + z.d2 + ' + 1 = ' + ukupnoD + '</div>';
+      html += '<div class="helper-text">To je više od 9 desetica — pretvaramo 10 desetica u 1 stoticu. Koliko stotica dobivamo?</div>';
+      html += answerRow('inStotice');
+      html += feedbackBox('fbStotice');
+    }
+
+    if (korak === 'gotovo') {
+      html += '<div class="finale">';
+      html += '<div class="result-lbl">Rezultat</div>';
+      html += '<div class="result-num">' + z.rezultat + '</div>';
+      html += '<div class="earned-star">' + iconStar(true) + ' + 1 zvjezdica</div>';
+      html += '</div>';
+      html += '<div class="mascot-row"><div class="mascot-lg" id="mascotFinale"></div><div class="speech" id="finaleSpeech">Riješeno bez pogađanja — svaka čast!</div></div>';
+      html += '<button class="btn good block" id="sljedeciBtn">Sljedeći zadatak →</button>';
+    }
+
+    html += '</div>';
+    stage.innerHTML = html;
+
+    if (korak === 'gotovo') {
+      document.getElementById('mascotFinale').innerHTML = faceSVG('yay');
+      document.getElementById('sljedeciBtn').addEventListener('click', noviZadatak);
+    }
+
+    wireStep(korak);
+  }
+
+  function answerRow(id) {
+    return (
+      '<div class="answer-row">' +
+        '<input type="text" inputmode="numeric" pattern="[0-9]*" id="' + id + '" placeholder="?" autocomplete="off">' +
+        '<button class="btn primary" id="btn_' + id + '">Provjeri</button>' +
+      '</div>'
+    );
+  }
+  function feedbackBox(id) { return '<div class="feedback" id="' + id + '"></div>'; }
+
+  function showFeedback(id, text, kind) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'feedback show ' + kind;
+  }
+
+  // ============================================================
+  // OBRADA KORAKA
+  // ============================================================
+  function wireStep(korak) {
+    var z = state.zadatak;
+
+    if (korak === 'jedinice1' && z.op === '+') {
+      bindAnswer('inJedinice', 'btn_inJedinice', 'fbJedinice', function (val) {
+        return val === z.j1 + z.j2;
+      }, function () {
+        state.korisnikPrenio = 1;
+        state.korak = 'desetice';
+        renderKeepingBoard();
+      }, [
+        'Nije to. Prebroji ponovno — koliko je ' + z.j1 + ' i ' + z.j2 + ' zajedno?',
+        'Kreni od ' + z.j1 + ' i broji dalje za ' + z.j2 + ': ' + brojanje(z.j1, z.j2) + '.'
+      ]);
+    }
+
+    if (korak === 'jedinice1' && z.op === '-') {
+      var veceBtn = document.getElementById('cmpVece');
+      var manjeBtn = document.getElementById('cmpManje');
+      function odaberi(izabranoManje) {
+        var tocnoManje = z.j1 < z.j2;
+        if (izabranoManje === tocnoManje) {
+          setMascot('yay');
+          state.korak = 'posudba';
+          renderKeepingBoard();
+        } else {
+          state.krivihNaKoraku++;
+          setMascot('hmm');
+          showFeedback('fbUsporedba',
+            state.krivihNaKoraku >= 2
+              ? 'Pogledaj brojeve na stupcu iznad: ' + z.j1 + ' i ' + z.j2 + ' — koji je manji?'
+              : 'Provjeri opet — usporedi ' + z.j1 + ' i ' + z.j2 + '.',
+            'bad');
+        }
+      }
+      veceBtn.addEventListener('click', function () { odaberi(false); });
+      manjeBtn.addEventListener('click', function () { odaberi(true); });
+    }
+
+    if (korak === 'posudba') {
+      bindAnswer('inPosudba', 'btn_inPosudba', 'fbPosudba', function (val) {
+        return val === z.j1 + 10 - z.j2;
+      }, function () {
+        state.korisnikPrenio = 1;
+        state.korak = 'desetice';
+        renderKeepingBoard();
+      }, [
+        'Nije to, pokušaj ponovno.',
+        'Kreni od ' + (z.j1 + 10) + ' pa oduzimaj ' + z.j2 + ' po jedan, korak po korak.'
+      ]);
+    }
+
+    if (korak === 'desetice') {
+      bindAnswer('inDesetice', 'btn_inDesetice', 'fbDesetice', function (val) {
+        return val === z.sumaD;
+      }, function () {
+        if (z.op === '+' && z.rezS === 1) {
+          state.korak = 'stotice';
+        } else {
+          state.korak = 'gotovo';
+        }
+        renderKeepingBoard();
+      }, [
+        'Provjeri račun još jednom.',
+        z.op === '+'
+          ? 'Zbroji ' + z.d1 + ', ' + z.d2 + ' i 1 — redom, jedno po jedno.'
+          : 'Prvo ' + (state.metoda === 'austrijska' ? (z.d2 + ' + 1') : (z.d1 + ' − 1')) + ', pa tek onda oduzmi.'
+      ]);
+    }
+
+    if (korak === 'stotice') {
+      bindAnswer('inStotice', 'btn_inStotice', 'fbStotice', function (val) {
+        return val === z.rezS;
+      }, function () {
+        state.korak = 'gotovo';
+        renderKeepingBoard();
+      }, [
+        'Koliko puta stane 10 desetica u ono što smo dobili?',
+        'Deset desetica čine točno 1 stoticu — upiši taj broj.'
+      ]);
+    }
+  }
+
+  function brojanje(od, koliko) {
+    var niz = [];
+    for (var i = 1; i <= koliko; i++) niz.push(od + i);
+    return niz.join(', ');
+  }
+
+  function bindAnswer(inputId, btnId, fbId, isTocno, onTocno, hintovi) {
+    var input = document.getElementById(inputId);
+    var btn = document.getElementById(btnId);
+
+    function provjeri() {
+      var val = parseInt(input.value, 10);
+      if (isNaN(val)) {
+        showFeedback(fbId, 'Upiši broj.', 'warn');
+        return;
+      }
+      if (isTocno(val)) {
+        state.krivihNaKoraku = 0;
+        setMascot('yay');
+        onTocno();
+      } else {
+        state.krivihNaKoraku++;
+        onNetocanKorak();
+        setMascot('hmm');
+        var hint = state.krivihNaKoraku >= 2 ? hintovi[1] : hintovi[0];
+        showFeedback(fbId, hint, 'bad');
+        input.select();
+      }
+    }
+
+    btn.addEventListener('click', provjeri);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') provjeri(); });
+    setTimeout(function () { input.focus(); }, 60);
+  }
+
+  function onNetocanKorak() {
+    state.niz = 0;
+    updateStatsStrip();
+  }
+
+  // ponovno iscrtavanje bez gubitka fokusa-flow-a (jednostavno: samo re-render cijele pozornice)
+  function renderKeepingBoard() {
+    render();
+    setMascot('idle');
+  }
+
+  // ============================================================
+  // STATISTIKA / GAMIFIKACIJA
+  // ============================================================
+  var starRow = document.getElementById('starRow');
+  function updateStatsStrip() {
+    var cells = '';
+    for (var i = 0; i < 5; i++) cells += iconStar(i < state.zvjezdiceUSeriji);
+    starRow.innerHTML = cells;
+    document.getElementById('starCount').textContent = state.zvjezdiceUSeriji + '/5';
+    document.getElementById('streakCount').textContent = state.niz;
+  }
+
+  function zabiljeziTocanZadatak() {
+    state.niz++;
+    if (state.niz > state.najboljiNiz) state.najboljiNiz = state.niz;
+    state.zvjezdiceUSeriji++;
+    if (state.zvjezdiceUSeriji > 5) state.zvjezdiceUSeriji = 5;
+    store.najboljiNiz = state.najboljiNiz;
+    saveStore(store);
+    updateStatsStrip();
+    if (state.zvjezdiceUSeriji >= 5) {
+      setTimeout(function () {
+        state.zvjezdiceUSeriji = 0;
+        updateStatsStrip();
+      }, 900);
+    }
+  }
+
+  // ============================================================
+  // NOVI ZADATAK
+  // ============================================================
+  function noviZadatak() {
+    state.zadatak = generirajZadatak();
+    state.korak = 'jedinice1';
+    state.krivihNaKoraku = 0;
+    state.korisnikPrenio = 0;
+    render();
+    setMascot('idle');
+  }
+
+  // presretni prijelaz na "gotovo" da zabilježimo zvjezdicu
+  var izvorniRender = render;
+  render = function () {
+    izvorniRender();
+    if (state.korak === 'gotovo' && !state._zabiljezeno) {
+      state._zabiljezeno = true;
+      zabiljeziTocanZadatak();
+    }
+    if (state.korak !== 'gotovo') state._zabiljezeno = false;
+  };
+
+  // ============================================================
+  // POSTAVKE (drawer)
+  // ============================================================
+  var backdrop = document.getElementById('backdrop');
+  var drawer = document.getElementById('drawer');
+  function openDrawer() { backdrop.classList.add('open'); drawer.classList.add('open'); }
+  function closeDrawer() { backdrop.classList.remove('open'); drawer.classList.remove('open'); }
+  document.getElementById('settingsBtn').addEventListener('click', openDrawer);
+  document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+  backdrop.addEventListener('click', closeDrawer);
+
+  document.getElementById('metodaToggle').addEventListener('change', function (e) {
+    state.metoda = e.target.checked ? 'austrijska' : 'klasicna';
+    store.metoda = state.metoda;
+    saveStore(store);
+    if (['posudba', 'desetice'].indexOf(state.korak) !== -1) render();
+  });
+
+  document.getElementById('resetStatsBtn').addEventListener('click', function () {
+    state.niz = 0;
+    state.najboljiNiz = 0;
+    state.zvjezdiceUSeriji = 0;
+    store.najboljiNiz = 0;
+    saveStore(store);
+    updateStatsStrip();
+  });
+
+  // ============================================================
+  // NOĆNO NEBO (samo dekor, tamni način rada)
+  // ============================================================
+  (function stars() {
+    var canvas = document.getElementById('starsBg');
+    var ctx = canvas.getContext('2d');
+    var pts = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      pts = [];
+      var n = Math.floor((canvas.width * canvas.height) / 9000);
+      for (var i = 0; i < n; i++) {
+        pts.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.3 + .3, a: Math.random() * .6 + .3 });
+      }
+      draw();
+    }
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#EAF0FF';
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        ctx.globalAlpha = p.a;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+  })();
+
+  // ============================================================
+  // START
+  // ============================================================
+  updateStatsStrip();
+  noviZadatak();
+})();
+</script>

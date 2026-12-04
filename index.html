@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nikolin launcher</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fff; --ink:#1f2328; --muted:#6b6f76; --line:#e6e0d6;
+    --skola:#2f7d5b; --igre:#c0532b; --trening:#2a5d9f; --uspomene:#8a5a9e; --posao:#4a4f57;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#16181b; --card:#1f2226; --ink:#eceae6; --muted:#9aa0a6; --line:#2d3136; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  header{max-width:960px;margin:0 auto;padding:28px 18px 8px}
+  h1{margin:0;font-size:1.7rem;letter-spacing:-.02em}
+  header p{margin:4px 0 0;color:var(--muted)}
+  main{max-width:960px;margin:0 auto;padding:0 18px 40px}
+  section{margin-top:26px}
+  h2{display:flex;align-items:center;gap:8px;font-size:1rem;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+  h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  a.card{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;
+    background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);
+    border-radius:12px;padding:12px 14px;transition:transform .12s, box-shadow .12s}
+  a.card:hover,a.card:focus-visible{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08);outline:none}
+  a.card.off{opacity:.55;pointer-events:none}
+  .ico{font-size:1.6rem;line-height:1}
+  .t{font-weight:600}
+  .d{color:var(--muted);font-size:.88rem;margin-top:2px}
+  .tag{display:inline-block;font-size:.7rem;font-weight:600;padding:1px 7px;border-radius:99px;
+    background:#f3d9a4;color:#6b4a00;margin-left:6px;vertical-align:2px}
+  footer{max-width:960px;margin:0 auto;padding:0 18px 30px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧰 Nikolin launcher</h1>
+  <p>Sve moje male aplikacije na jednom mjestu.</p>
+</header>
+<main id="app"></main>
+<footer>Napravljeno uz AI · dorađuje se usput</footer>
+
+<script>
+/* ============================================================
+   POPIS PROJEKATA — novi projekt = jedan novi redak.
+   link: mapa u ovom repou ("zupanije/") ili puna adresa
+   status: "gotovo" | "u doradi" | "uskoro" (uskoro = nema linka)
+   publika: za kasnije showcaseove (djeca, obitelj, posao, zafrkancija)
+   ============================================================ */
+const KATEGORIJE = [
+  {id:"skola",    naziv:"Škola",     boja:"var(--skola)"},
+  {id:"igre",     naziv:"Igre",      boja:"var(--igre)"},
+  {id:"trening",  naziv:"Trening",   boja:"var(--trening)"},
+  {id:"uspomene", naziv:"Uspomene",  boja:"var(--uspomene)"},
+  {id:"posao",    naziv:"Posao",     boja:"var(--posao)"},
+];
+
+const PROJEKTI = [
+  // Škola
+  {k:"skola", ico:"🗺️", naziv:"Županije Hrvatske", opis:"Interaktivna karta, slojevi i kvizovi", link:"zupanije/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"📏", naziv:"Mjerenja", opis:"Mjerne jedinice, 4. razred", link:"mjerenja/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"🐸", naziv:"Žabac Skok", opis:"Preračunavanje duljine i mase, 4.–5. r.", link:"zabac-skok/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"🪨", naziv:"Prapovijest u 3 koraka", opis:"Povijest, 5. razred", link:"prapovijest-u-3-koraka/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"🧭", naziv:"Putovanje kroz prapovijest", opis:"Povijest, 5. razred", link:"putovanje-kroz-prapovijest/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"📜", naziv:"Vremenska crta", opis:"Prapovijest na crti vremena", link:"vremenska-crta/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"⏰", naziv:"Koliko je sati?", opis:"Učenje gledanja na sat", link:"koliko-je-sati/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"🚦", naziv:"Prometna škola", opis:"Prometni znakovi i pravila, 5. razred", link:"prometna-skola/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"🦊", naziv:"Lija Broji", opis:"Brojanje za najmlađe", link:"lija-broji/", status:"gotovo", publika:["djeca"]},
+  {k:"skola", ico:"🪐", naziv:"Sunčev sustav", opis:"Istraži planete", link:"suncev-sustav/", status:"gotovo", publika:["djeca"]},
+  // Igre
+  {k:"igre", ico:"⚔️", naziv:"Napoleonska bitka", opis:"Potezna hex strategija za dvoje", link:"napoleonska-bitka/", status:"gotovo", publika:["djeca","zafrkancija"]},
+  {k:"igre", ico:"🔢", naziv:"Sudoku", opis:"Elchy08 Sudoku", link:"sudoku/", status:"gotovo", publika:["obitelj"]},
+  {k:"igre", ico:"🧊", naziv:"Ledolomac", opis:"Arkadna igra", link:"ledolomac/", status:"gotovo", publika:["zafrkancija"]},
+  {k:"igre", ico:"🎰", naziv:"Changer", opis:"Stara kafićka klasika", link:"changer/", status:"u doradi", publika:["zafrkancija"]},
+  // Trening
+  {k:"trening", ico:"💪", naziv:"HIRT", opis:"Generator treninga na stanicama", link:"hirt/", status:"gotovo", publika:["zafrkancija"]},
+  {k:"trening", ico:"⏱️", naziv:"IDEMO BATICE", opis:"Odbrojavanje", link:"idemo-batice/", status:"gotovo", publika:["zafrkancija"]},
+  // Posao (samo vanjski linkovi)
+  {k:"posao", ico:"🔍", naziv:"Cjepidlaka", opis:"Čitanje polica osiguranja", link:"https://cjepidlaka.hr", status:"gotovo", publika:["posao"]},
+  {k:"posao", ico:"📊", naziv:"Moja Premija", opis:"Platforma za zastupanje u osiguranju", link:"https://mojapremija.hr", status:"gotovo", publika:["posao"]},
+];
+
+/* ============================================================ */
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* Link na kategoriju: .../#igre, .../#skola, .../#trening, .../#uspomene, .../#posao */
+function prikazi() {
+  app.innerHTML = "";
+  const filter = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  const odabrana = KATEGORIJE.find(k => k.id === filter);
+  document.querySelector("header h1").textContent = odabrana ? odabrana.naziv : "🧰 Nikolin launcher";
+  document.title = odabrana ? odabrana.naziv + " · Nikolin launcher" : "Nikolin launcher";
+for (const kat of KATEGORIJE) {
+  if (odabrana && kat.id !== odabrana.id) continue;
+  const lista = PROJEKTI.filter(p => p.k === kat.id);
+  if (!lista.length) continue;
+  const sec = document.createElement("section");
+  sec.style.setProperty("--c", kat.boja);
+  sec.innerHTML = `<h2>${esc(kat.naziv)}</h2><div class="grid">` + lista.map(p => {
+    const vanjski = /^https?:/.test(p.link);
+    const tag = p.status !== "gotovo" ? `<span class="tag">${esc(p.status)}</span>` : "";
+    return `<a class="card${p.link ? "" : " off"}" href="${esc(p.link || "#")}"${vanjski ? ' target="_blank" rel="noopener"' : ""}>
+      <span class="ico">${p.ico}</span>
+      <span><div class="t">${esc(p.naziv)}${tag}</div><div class="d">${esc(p.opis)}</div></span></a>`;
+  }).join("") + `</div>`;
+  app.appendChild(sec);
+}
+}
+prikazi();
+window.addEventListener("hashchange", prikazi);
+</script>
+</body>
+</html>

@@ -1,0 +1,1150 @@
+<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style><title>Changer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Semi+Condensed:wght@400;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: one cabinet screen. Phone = board stacked between HUD and token tray; desktop = board left, steel side panel right (like the café machine). */
+:root {
+  --bg: #101317;          /* cabinet shadow */
+  --steel: #232931;       /* panel steel */
+  --steel-hi: #3a424d;    /* bevel light */
+  --steel-lo: #0b0d10;    /* bevel dark */
+  --ink: #e9edf2;         /* panel text */
+  --ink-dim: #8f9aa7;     /* engraved labels */
+  --led: #ffd23a;         /* yellow LED digits, as on the machine */
+  --hot: #ff3b30;         /* exit / alarm red */
+  --cross: #39d0ff;       /* cross token cyan */
+  --ok: #3ddc84;
+  --f-display: 'Russo One', 'Arial Black', Impact, sans-serif;
+  --f-body: 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif;
+  --f-mono: 'Share Tech Mono', 'Courier New', monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, #1b2129 0%, var(--bg) 60%) fixed, var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--led); outline-offset: 2px; }
+
+.app {
+  height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 10px 12px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-areas: "head" "hud" "time" "stage" "tray";
+  grid-template-rows: auto auto auto auto auto;
+  align-content: center;
+  gap: 10px;
+}
+@media (min-width: 820px) and (min-aspect-ratio: 1/1) {
+  .app {
+    max-width: 1040px;
+    grid-template-areas: "stage head" "stage hud" "stage time" "stage tray" "stage .";
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto auto auto auto 1fr;
+    align-content: stretch;
+    column-gap: 22px;
+    padding-block: 24px;
+  }
+}
+
+.plate {
+  background: linear-gradient(180deg, var(--steel-hi) 0%, var(--steel) 14%, var(--steel) 86%, var(--steel-lo) 100%);
+  border: 1px solid var(--steel-lo);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 0 rgba(0,0,0,.5);
+}
+
+.head { grid-area: head; display: flex; align-items: center; gap: 10px; }
+.logo {
+  font-family: var(--f-display); font-size: 26px; letter-spacing: .02em; line-height: 1;
+  color: var(--led); font-style: italic;
+  text-shadow: 0 2px 0 #8a5b00, 0 0 18px rgba(255,210,58,.25);
+  margin-right: auto;
+}
+.icon-btn { white-space: nowrap; padding: 8px 12px; font-family: var(--f-display); font-size: 13px; letter-spacing: .06em; }
+.icon-btn.exit { color: #fff; background: linear-gradient(180deg, #ff6a5f, var(--hot) 40%, #a51810); border-color: #5c0a05; }
+
+.hud { grid-area: hud; display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; }
+.cell { padding: 6px 10px 7px; min-width: 0; }
+.cell .k { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.cell .v { font-family: var(--f-display); font-size: 24px; line-height: 1.1; color: var(--led); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell .v small { font-size: 15px; color: #c9a227; }
+#hudLines.done { color: var(--ok); }
+
+.time { grid-area: time; display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
+.tube { flex: 1; height: 12px; border-radius: 6px; background: #07090b; box-shadow: inset 0 1px 3px rgba(0,0,0,.9); overflow: hidden; }
+.tube i { display: block; height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(180deg, #fff3a8, var(--led) 45%, #c08a00); transform-origin: left; }
+.tube.warn i { background: linear-gradient(180deg, #ffb0aa, var(--hot) 45%, #8f120b); }
+.time .secs { font-family: var(--f-mono); font-size: 20px; color: var(--led); min-width: 3.2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.tube.warn + .secs { color: var(--hot); }
+
+.stage { grid-area: stage; min-height: 0; display: grid; place-items: center; position: relative; }
+.bezel { position: relative; padding: 8px; border-radius: 14px; background: linear-gradient(145deg, #4c5562, #1a1f25 55%, #2c333c); box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.6); }
+canvas#board { display: block; border-radius: 8px; background: #0a0c0f; touch-action: none; max-width: 100%; }
+.banner {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  text-align: center; padding: 10px 8px;
+  font-family: var(--f-display); font-size: clamp(20px, 6vw, 34px); color: var(--led);
+  background: rgba(20,24,30,.78); text-shadow: 0 2px 0 #000;
+  pointer-events: none;
+}
+.hint {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+  background: rgba(10,12,15,.88); border: 1px solid var(--led); color: var(--led);
+  font-weight: 700; letter-spacing: .06em; font-size: 14px; padding: 6px 12px; border-radius: 999px;
+  white-space: nowrap; pointer-events: none;
+}
+.palette {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  padding: 10px; border-radius: 10px; background: rgba(10,12,15,.92); border: 1px solid var(--steel-hi);
+}
+.palette button { width: 40px; height: 40px; border-radius: 8px; border: 2px solid rgba(0,0,0,.6); box-shadow: inset 0 2px 0 rgba(255,255,255,.35); }
+.palette .cancel { width: auto; padding: 0 12px; background: var(--steel); color: var(--ink); font-weight: 700; border-color: var(--steel-hi); box-shadow: none; }
+
+.tray { grid-area: tray; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tok {
+  display: grid; grid-template-areas: "ic n" "tl tl"; grid-template-columns: auto auto;
+  justify-content: center; align-items: center; column-gap: 8px; row-gap: 4px;
+  padding: 10px 6px; border-radius: 10px; min-width: 0;
+}
+.tok .ic { grid-area: ic; width: 46px; height: 46px; display: block; }
+.tok .n { grid-area: n; font-family: var(--f-display); font-size: 34px; line-height: 1; color: var(--led); font-variant-numeric: tabular-nums; min-width: 1ch; }
+.tok .tl { grid-area: tl; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; }
+.tok .tl b { font-family: var(--f-display); letter-spacing: 0; font-weight: 400; font-size: 14px; }
+.tok[data-t="change"] .tl b { color: var(--ok); }
+.tok[data-t="bomb"] .tl b { color: #ff7ad1; }
+.tok:disabled { opacity: .45; cursor: default; }
+.tok:disabled .ic { filter: grayscale(.6); }
+.tok.armed { border-color: var(--led); box-shadow: 0 0 0 2px var(--led), 0 0 18px rgba(255,210,58,.4); }
+.tok.pulse { animation: pulse 0.9s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 2px var(--led), 0 0 22px rgba(255,210,58,.6); } }
+
+/* Overlays */
+.overlay {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+  background: rgba(6,8,10,.82); backdrop-filter: blur(3px);
+  padding: 16px; overflow-y: auto;
+}
+.card {
+  width: min(440px, 100%); padding: 22px 20px; box-sizing: border-box; text-align: center;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.card h1 { margin: 0; font-family: var(--f-display); font-style: italic; color: var(--led); font-size: clamp(42px, 13vw, 64px); line-height: .95; text-shadow: 0 3px 0 #8a5b00, 0 0 30px rgba(255,210,58,.3); text-wrap: balance; }
+.card h2 { margin: 0; font-family: var(--f-display); font-size: clamp(26px, 8vw, 36px); color: var(--led); text-wrap: balance; }
+.card p { margin: 0; color: var(--ink); line-height: 1.4; font-size: 17px; }
+.card .sub { color: var(--ink-dim); font-size: 15px; }
+.dedic { border: 1px dashed rgba(255,210,58,.5); border-radius: 10px; padding: 12px; }
+.dedic strong { font-family: var(--f-display); font-weight: 400; color: var(--led); font-size: 22px; display: block; }
+.btn {
+  display: block; width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #5c4200;
+  background: linear-gradient(180deg, #ffe680, var(--led) 45%, #c08a00); color: #1a1200;
+  font-family: var(--f-display); font-size: 20px; letter-spacing: .04em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #5c4200;
+}
+.btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 0 #5c4200; }
+.btn.alt { background: linear-gradient(180deg, var(--steel-hi), var(--steel)); color: var(--ink); border-color: var(--steel-lo); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 3px 0 #000; font-size: 17px; }
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+.facts { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.facts div { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); font-weight: 700; }
+.facts b { text-transform: none; display: block; font-family: var(--f-display); font-weight: 400; color: var(--led); font-size: 28px; letter-spacing: 0; }
+.rules { text-align: left; display: grid; gap: 8px; font-size: 16px; line-height: 1.35; }
+.rules div { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; }
+.rules b { font-family: var(--f-display); font-weight: 400; color: var(--led); }
+.tally { display: grid; gap: 6px; text-align: left; font-variant-numeric: tabular-nums; }
+.tally div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 17px; }
+.tally span:last-child { font-family: var(--f-display); color: var(--led); }
+.tally .total { border-bottom: 0; font-size: 20px; }
+.tally .total span:first-child { font-weight: 700; }
+.scores { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 16px; }
+.scores td { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.07); text-align: left; }
+.scores td.r { text-align: right; font-family: var(--f-display); color: var(--led); }
+.scores td.d { color: var(--ink-dim); font-size: 13px; text-align: right; }
+.scores tr.me td { background: rgba(255,210,58,.12); }
+.scores tr.legend td:nth-child(2) { color: #6aa6ff; font-weight: 700; }
+input#nameIn {
+  width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--steel-hi);
+  background: #07090b; color: var(--led); font-family: var(--f-display); font-size: 22px; text-align: center; text-transform: uppercase;
+  user-select: text; -webkit-user-select: text;
+}
+.copied { color: var(--ok); font-weight: 700; min-height: 1.2em; }
+textarea#shareTxt { width: 100%; box-sizing: border-box; background: #07090b; color: var(--ink); border: 1px solid var(--steel-hi); border-radius: 8px; padding: 8px; font-family: var(--f-body); font-size: 15px; resize: none; user-select: text; -webkit-user-select: text; }
+
+@media (prefers-reduced-motion: reduce) { .tok.pulse { animation: none; } }
+@media (min-width: 820px) and (min-aspect-ratio: 1/1) {
+  .tray { grid-template-columns: 1fr; }
+  .logo { font-size: 22px; }
+  .tok { grid-template-areas: "ic tl n"; grid-template-columns: auto 1fr auto; justify-content: stretch; padding: 12px 16px; column-gap: 14px; }
+  .tok .tl { text-align: left; font-size: 14px; }
+  .tok .ic { width: 52px; height: 52px; }
+}
+[hidden] { display: none !important; }
+</style></head><body>
+
+<div class="app" id="app">
+  <div class="head">
+    <div class="logo">CHANGER</div>
+    <button class="icon-btn plate" id="muteBtn" aria-label="Zvuk">ZVUK: ON</button>
+    <button class="icon-btn plate exit" id="exitBtn">EXIT</button>
+  </div>
+  <div class="hud">
+    <div class="cell plate"><div class="k">Level</div><div class="v" id="hudLevel">1</div></div>
+    <div class="cell plate"><div class="k">Linije</div><div class="v" id="hudLines">0<small>/50</small></div></div>
+    <div class="cell plate"><div class="k">Bodovi</div><div class="v" id="hudScore">0</div></div>
+  </div>
+  <div class="time plate"><div class="tube" id="tube"><i id="tubeFill"></i></div><div class="secs" id="secs">180</div></div>
+  <div class="stage" id="stage">
+    <div class="bezel" id="bezel">
+      <canvas id="board" aria-label="Ploča igre"></canvas>
+      <div class="hint" id="hint" hidden></div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="palette" id="palette" hidden></div>
+    </div>
+  </div>
+  <div class="tray">
+    <button class="tok plate" data-t="change" id="tokChange" aria-label="Izmjena">
+      <svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="15" width="22" height="22" rx="5" fill="#2fbf3a" stroke="#0c3d12" stroke-width="2"/><rect x="21" y="21" width="22" height="22" rx="5" fill="#e8322b" stroke="#4d0d0a" stroke-width="2"/><path d="M9 11a17 17 0 0 1 28 0" fill="none" stroke="#3ddc84" stroke-width="3.5" stroke-linecap="round"/><path d="M41 4l-1 10-9-3z" fill="#3ddc84"/></svg>
+      <span class="n" id="nChange">0</span><span class="tl"><b>4×</b> Izmjena</span></button>
+    <button class="tok plate" data-t="bomb" id="tokBomb" aria-label="Bomba">
+      <svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M30 17q5-8 11-8" fill="none" stroke="#c9a227" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="29" r="15" fill="#4a505b" stroke="#ff7ad1" stroke-width="2.5"/><ellipse cx="15" cy="23" rx="5" ry="3" fill="#ffffff" opacity=".35" transform="rotate(-35 15 23)"/><path d="M42 3l1.6 4.4L48 9l-4.4 1.6L42 15l-1.6-4.4L36 9l4.4-1.6z" fill="#ffd23a"/></svg>
+      <span class="n" id="nBomb">0</span><span class="tl"><b>5×</b> Bomba</span></button>
+    <button class="tok plate" data-t="cross" id="tokCross" aria-label="Cross">
+      <svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M18 5h12v13h13v12H30v13H18V30H5V18h13z" fill="#39d0ff" stroke="#0b4f66" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 8h4v12H8v-2h12z" fill="#ffffff" opacity=".35"/></svg>
+      <span class="n" id="nCross">0</span><span class="tl">Cross</span></button>
+  </div>
+</div>
+
+<div class="overlay" id="ov"><div class="card plate" id="ovCard"></div></div>
+
+<script>
+// Changer engine: pure game logic, no DOM. Works in browser and Node.
+const Engine = (() => {
+  const N = 8;
+  const CFG = {
+    levels: 10,
+    targetBase: 50,
+    targetStep: 15,
+    colorsByLevel: [5, 5, 6, 6, 7, 7, 8, 8, 9, 10],
+    // Hidden refill assist: chance a new tile copies a neighbour's colour. Keeps 8-10 colour
+    // boards playable without turning them into automatic avalanches.
+    biasByLevel: [0, 0.1, 0.4, 0.45, 0.5, 0.55, 0.6, 0.62, 0.65, 0.68],
+    refillRetries: 5,
+    timePerLevel: 180,
+    pts: { 3: 30, 4: 60, 5: 100 },
+    crossBonus: 50,
+    overshootPts: 500,
+    tokenPts: 300,
+    timePts: 10,
+  };
+
+  const target = (level) => CFG.targetBase + CFG.targetStep * (level - 1);
+  const colorsFor = (level) => CFG.colorsByLevel[Math.min(level, CFG.levels) - 1];
+  const ctxFor = (level, rand) => ({ rand, colors: colorsFor(level), bias: CFG.biasByLevel[Math.min(level, CFG.levels) - 1], retries: CFG.refillRetries });
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    const f = () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    f.int = (n) => Math.floor(f() * n);
+    return f;
+  }
+
+  const at = (r, c) => r * N + c;
+
+  // All runs of >=3 same color, horizontal and vertical.
+  function findRuns(b) {
+    const runs = [];
+    for (let r = 0; r < N; r++) {
+      let c = 0;
+      while (c < N) {
+        const col = b[at(r, c)];
+        let e = c + 1;
+        while (e < N && b[at(r, e)] === col) e++;
+        if (col >= 0 && e - c >= 3) {
+          const cells = [];
+          for (let k = c; k < e; k++) cells.push(at(r, k));
+          runs.push({ dir: 'h', color: col, cells });
+        }
+        c = e;
+      }
+    }
+    for (let c = 0; c < N; c++) {
+      let r = 0;
+      while (r < N) {
+        const col = b[at(r, c)];
+        let e = r + 1;
+        while (e < N && b[at(e, c)] === col) e++;
+        if (col >= 0 && e - r >= 3) {
+          const cells = [];
+          for (let k = r; k < e; k++) cells.push(at(k, c));
+          runs.push({ dir: 'v', color: col, cells });
+        }
+        r = e;
+      }
+    }
+    return runs;
+  }
+
+  // Count crosses: connected groups (by shared cells) containing both an h and a v run.
+  function countCrosses(runs) {
+    const parent = runs.map((_, i) => i);
+    const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    const owner = new Map();
+    runs.forEach((run, i) => {
+      for (const cell of run.cells) {
+        if (owner.has(cell)) parent[find(i)] = find(owner.get(cell));
+        else owner.set(cell, i);
+      }
+    });
+    const groups = new Map();
+    runs.forEach((run, i) => {
+      const g = find(i);
+      if (!groups.has(g)) groups.set(g, { h: false, v: false });
+      groups.get(g)[run.dir] = true;
+    });
+    let n = 0;
+    for (const g of groups.values()) if (g.h && g.v) n++;
+    return n;
+  }
+
+  function hasRunAfterSwap(b, i, j) {
+    const t = b[i]; b[i] = b[j]; b[j] = t;
+    const ok = lineThrough(b, i) || lineThrough(b, j);
+    b[j] = b[i]; b[i] = t;
+    return ok;
+  }
+
+  function lineThrough(b, i) {
+    const col = b[i];
+    if (col < 0) return false;
+    const r = Math.floor(i / N), c = i % N;
+    let h = 1;
+    for (let k = c - 1; k >= 0 && b[at(r, k)] === col; k--) h++;
+    for (let k = c + 1; k < N && b[at(r, k)] === col; k++) h++;
+    if (h >= 3) return true;
+    let v = 1;
+    for (let k = r - 1; k >= 0 && b[at(k, c)] === col; k--) v++;
+    for (let k = r + 1; k < N && b[at(k, c)] === col; k++) v++;
+    return v >= 3;
+  }
+
+  // List of valid swaps [i, j].
+  function allMoves(b) {
+    const out = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const i = at(r, c);
+      if (c + 1 < N && b[i] !== b[i + 1] && hasRunAfterSwap(b, i, i + 1)) out.push([i, i + 1]);
+      if (r + 1 < N && b[i] !== b[i + N] && hasRunAfterSwap(b, i, i + N)) out.push([i, i + N]);
+    }
+    return out;
+  }
+
+  function hasMoves(b) {
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const i = at(r, c);
+      if (c + 1 < N && b[i] !== b[i + 1] && hasRunAfterSwap(b, i, i + 1)) return true;
+      if (r + 1 < N && b[i] !== b[i + N] && hasRunAfterSwap(b, i, i + N)) return true;
+    }
+    return false;
+  }
+
+  function generate(ctx) {
+    const { rand, colors } = ctx;
+    for (let tries = 0; tries < 500; tries++) {
+      const b = new Array(N * N);
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        let col;
+        do {
+          col = rand.int(colors);
+        } while (
+          (c >= 2 && b[at(r, c - 1)] === col && b[at(r, c - 2)] === col) ||
+          (r >= 2 && b[at(r - 1, c)] === col && b[at(r - 2, c)] === col)
+        );
+        b[at(r, c)] = col;
+      }
+      if (hasMoves(b)) return b;
+    }
+    throw new Error('generate failed');
+  }
+
+  // Shuffle positions until no ready lines and at least one move.
+  function shuffle(b, ctx) {
+    const { rand } = ctx;
+    const vals = b.slice();
+    for (let tries = 0; tries < 2000; tries++) {
+      for (let i = vals.length - 1; i > 0; i--) {
+        const j = rand.int(i + 1);
+        const t = vals[i]; vals[i] = vals[j]; vals[j] = t;
+      }
+      if (findRuns(vals).length === 0 && hasMoves(vals)) return vals;
+    }
+    return generate(ctx);
+  }
+
+  // Remove cells, apply gravity, refill. Returns {board, from} where from[i] = source row
+  // of the tile now at i (negative = spawned above the board).
+  // Retries the refill (up to ctx.retries times) when it leaves no possible move.
+  function collapse(b, removed, ctx) {
+    let res = collapseOnce(b, removed, ctx);
+    for (let k = 0; k < (ctx.retries || 0) && !hasMoves(res.board) && findRuns(res.board).length === 0; k++) {
+      res = collapseOnce(b, removed, ctx);
+    }
+    return res;
+  }
+
+  function collapseOnce(b, removed, ctx) {
+    const { rand, colors } = ctx;
+    const bias = ctx.bias || 0;
+    const nb = b.slice();
+    for (const i of removed) nb[i] = -1;
+    const out = new Array(N * N);
+    const from = new Array(N * N);
+    for (let c = 0; c < N; c++) {
+      let w = N - 1;
+      for (let r = N - 1; r >= 0; r--) {
+        const v = nb[at(r, c)];
+        if (v >= 0) {
+          out[at(w, c)] = v;
+          from[at(w, c)] = r;
+          w--;
+        }
+      }
+      let spawn = -1;
+      for (let r = w; r >= 0; r--) {
+        let v = rand.int(colors);
+        if (bias > 0 && rand() < bias) {
+          const below = r + 1 < N ? out[at(r + 1, c)] : -1;
+          const left = c > 0 ? out[at(r, c - 1)] : -1;
+          const pick = rand() < 0.5 ? below : left;
+          if (pick >= 0) v = pick;
+          else if (below >= 0) v = below;
+          else if (left >= 0) v = left;
+        }
+        out[at(r, c)] = v;
+        from[at(r, c)] = spawn--;
+      }
+    }
+    return { board: out, from };
+  }
+
+  // Resolve all cascades. startWave: multiplier of first wave.
+  // Returns {board, waves:[{removed, from, board, runs, lines, points, tokens}], lines, points, tokens}
+  function cascade(b, ctx, startWave = 1) {
+    const waves = [];
+    const tokens = { change: 0, bomb: 0, cross: 0 };
+    let lines = 0, points = 0, wave = startWave;
+    let board = b;
+    for (;;) {
+      const runs = findRuns(board);
+      if (runs.length === 0) break;
+      const crosses = countCrosses(runs);
+      // Tokens are earned only by the player's own move (wave 1), never by cascades:
+      // power-ups stay a reward for skill, not luck.
+      const earn = wave === 1;
+      const wt = { change: 0, bomb: 0, cross: earn ? crosses : 0 };
+      let wp = 0;
+      const removed = new Set();
+      for (const run of runs) {
+        const len = run.cells.length;
+        if (earn && len === 4) wt.change++;
+        if (earn && len >= 5) wt.bomb++;
+        wp += CFG.pts[Math.min(len, 5)];
+        run.cells.forEach((c) => removed.add(c));
+      }
+      wp += crosses * CFG.crossBonus;
+      wp *= wave;
+      const col = collapse(board, removed, ctx);
+      waves.push({
+        removed: [...removed], from: col.from, board: col.board,
+        runs: runs.length, wave, points: wp, tokens: wt,
+      });
+      lines += runs.length;
+      points += wp;
+      tokens.change += wt.change; tokens.bomb += wt.bomb; tokens.cross += wt.cross;
+      board = col.board;
+      wave++;
+      if (waves.length > 200) break;
+    }
+    return { board, waves, lines, points, tokens };
+  }
+
+  // Player actions. Each returns a result or {ok:false}.
+  function swap(b, i, j, ctx) {
+    const ri = Math.floor(i / N), ci = i % N, rj = Math.floor(j / N), cj = j % N;
+    if (Math.abs(ri - rj) + Math.abs(ci - cj) !== 1) return { ok: false, reason: 'adjacent' };
+    if (b[i] === b[j] || !hasRunAfterSwap(b, i, j)) return { ok: false, reason: 'nomatch' };
+    const s = b.slice();
+    const t = s[i]; s[i] = s[j]; s[j] = t;
+    return { ok: true, swapped: s, ...cascade(s, ctx, 1) };
+  }
+
+  // Izmjena token: swap ANY two tiles (not only neighbours), no line required.
+  function exchange(b, i, j, ctx) {
+    if (i === j || b[i] === b[j]) return { ok: false, reason: 'same' };
+    const s = b.slice();
+    const t = s[i]; s[i] = s[j]; s[j] = t;
+    return { ok: true, swapped: s, ...cascade(s, ctx, 1) };
+  }
+
+  function change(b, i, color, ctx) {
+    if (b[i] === color) return { ok: false, reason: 'same' };
+    const s = b.slice();
+    s[i] = color;
+    return { ok: true, changed: s, ...cascade(s, ctx, 1) };
+  }
+
+  function bomb(b, i, ctx) {
+    const color = b[i];
+    const removed = [];
+    for (let k = 0; k < N * N; k++) if (b[k] === color) removed.push(k);
+    const col = collapse(b, removed, ctx);
+    const first = { removed, from: col.from, board: col.board, runs: 0, wave: 1, points: 0, tokens: { change: 0, bomb: 0, cross: 0 }, bomb: true };
+    const rest = cascade(col.board, ctx, 2);
+    return { ok: true, color, ...rest, waves: [first, ...rest.waves] };
+  }
+
+  function levelBonus(lines, tgt, tokens, timeLeft) {
+    const over = Math.max(0, lines - tgt);
+    const tk = tokens.change + tokens.bomb + tokens.cross;
+    const secs = Math.max(0, Math.floor(timeLeft));
+    return {
+      over, overPts: over * CFG.overshootPts,
+      tokens: tk, tokenPts: tk * CFG.tokenPts,
+      secs, timePts: secs * CFG.timePts,
+      total: over * CFG.overshootPts + tk * CFG.tokenPts + secs * CFG.timePts,
+    };
+  }
+
+  return {
+    N, CFG, target, colorsFor, ctxFor, rng, findRuns, countCrosses, allMoves, hasMoves,
+    generate, shuffle, collapse, cascade, swap, exchange, change, bomb, levelBonus, lineThrough,
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = Engine;
+
+</script>
+<script>
+(() => {
+'use strict';
+const E = Engine, N = E.N, CFG = E.CFG;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.round(n).toLocaleString('hr-HR');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('changer.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('changer.' + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+
+// ---------- tile colours, in the order levels add them ----------
+const COLORS = ['#e8322b', '#2f6fe4', '#2fbf3a', '#f5d21f', '#9b4fe0', '#ff8a1c', '#33c9ee', '#ff5fc1', '#7d8590', '#eef1f4'];
+
+// ---------- audio (synthesised; starts after first tap) ----------
+const Sfx = (() => {
+  let ac = null, master = null, muted = store.get('muted', false);
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(ac.destination);
+    } catch (e) { ac = null; }
+  }
+  function tone(freq, dur, type = 'square', vol = 0.2, when = 0, slide = 0) {
+    if (!ac || muted) return;
+    const t = ac.currentTime + when;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol = 0.3, from = 2000, to = 200, when = 0) {
+    if (!ac || muted) return;
+    const t = ac.currentTime + when;
+    const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+    const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(); s.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  return {
+    init,
+    get muted() { return muted; },
+    toggle() { muted = !muted; store.set('muted', muted); if (master) master.gain.value = muted ? 0 : 0.5; return muted; },
+    tick() { tone(1400, 0.03, 'square', 0.08); },
+    swap() { tone(700, 0.05, 'square', 0.1); },
+    bad() { tone(140, 0.18, 'sawtooth', 0.2, 0, 0.7); },
+    pop(wave, runs) { const base = 440 * Math.pow(2, Math.min(wave - 1, 12) * 3 / 12); for (let k = 0; k < Math.min(runs, 4); k++) tone(base * (1 + k * 0.25), 0.12, 'triangle', 0.22, k * 0.035); },
+    token() { [880, 1108, 1318, 1760].forEach((f, k) => tone(f, 0.09, 'square', 0.1, k * 0.05)); },
+    bomb() { noise(0.6, 0.6, 3000, 80); tone(120, 0.5, 'sine', 0.5, 0, 0.3); },
+    shuffle() { noise(0.35, 0.25, 400, 4000); },
+    change() { tone(500, 0.1, 'triangle', 0.2, 0, 2); },
+    warn() { tone(980, 0.06, 'square', 0.12); },
+    level() { [523, 659, 784, 1046, 784, 1046].forEach((f, k) => tone(f, 0.14, 'square', 0.13, k * 0.1)); },
+    over() { [392, 330, 262, 196].forEach((f, k) => tone(f, 0.25, 'sawtooth', 0.15, k * 0.18)); },
+  };
+})();
+
+// ---------- game state ----------
+const G = {
+  screen: 'title', level: 1, score: 0, lines: 0,
+  tokens: { change: 0, bomb: 0, cross: 0 },
+  timeLeft: CFG.timePerLevel, board: null, ctx: null,
+  mode: null, sel: -1, busy: false, paused: false, stuck: false, lastWarn: 99,
+};
+
+// ---------- canvas view ----------
+const cv = $('board'), g2 = cv.getContext('2d');
+let S = 300, cell = 36, dpr = 1;
+const V = { col: new Array(N * N).fill(-1), dx: new Float32Array(N * N), dy: new Float32Array(N * N), sc: new Float32Array(N * N).fill(1), fl: new Float32Array(N * N) };
+let sprites = [];
+const floats = [];
+
+const TWO_COL = window.matchMedia('(min-width: 820px) and (min-aspect-ratio: 1/1)');
+function resize() {
+  const st = $('stage'), app = $('app');
+  let avail;
+  if (TWO_COL.matches) {
+    st.style.height = '';
+    avail = Math.min(st.clientWidth, st.clientHeight) - 16;
+  } else {
+    // Phone: the board takes whatever height the HUD and tray leave, so everything sits in one screen.
+    const cs = getComputedStyle(app);
+    const gap = parseFloat(cs.rowGap) || 10;
+    const used = ['.head', '.hud', '.time', '.tray'].reduce((sum, sel) => sum + document.querySelector(sel).offsetHeight, 0)
+      + gap * 4 + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    avail = Math.min(w, app.clientHeight - used) - 16;
+  }
+  avail = Math.max(160, avail);
+  if (!TWO_COL.matches) st.style.height = (Math.floor(avail / N) * N + 16) + 'px';
+  S = Math.floor(avail / N) * N; cell = S / N;
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.style.width = S + 'px'; cv.style.height = S + 'px';
+  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+  buildSprites();
+}
+
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const m = (v) => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)));
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+// Tile = rounded square button with a domed circle, as on the machine.
+function buildSprites() {
+  const px = Math.round(cell * dpr);
+  sprites = COLORS.map((hex) => {
+    const o = document.createElement('canvas'); o.width = o.height = px;
+    const c = o.getContext('2d');
+    const p = px * 0.06, w = px - 2 * p, r = px * 0.2;
+    const lg = c.createLinearGradient(0, p, 0, p + w);
+    lg.addColorStop(0, shade(hex, 0.35)); lg.addColorStop(0.5, hex); lg.addColorStop(1, shade(hex, -0.4));
+    rr(c, p, p, w, w, r); c.fillStyle = lg; c.fill();
+    c.lineWidth = Math.max(1, px * 0.03); c.strokeStyle = shade(hex, -0.6); c.stroke();
+    const cx = px / 2, cy = px / 2, R = w * 0.32;
+    const rg = c.createRadialGradient(cx - R * 0.35, cy - R * 0.45, R * 0.1, cx, cy, R);
+    rg.addColorStop(0, shade(hex, 0.75)); rg.addColorStop(0.55, shade(hex, 0.1)); rg.addColorStop(1, shade(hex, -0.3));
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = rg; c.fill();
+    c.lineWidth = Math.max(1, px * 0.025); c.strokeStyle = shade(hex, -0.45); c.stroke();
+    c.beginPath(); c.ellipse(cx - R * 0.25, cy - R * 0.5, R * 0.42, R * 0.2, -0.4, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.45)'; c.fill();
+    return o;
+  });
+}
+
+function setView(b) {
+  for (let i = 0; i < N * N; i++) { V.col[i] = b[i]; V.dx[i] = 0; V.dy[i] = 0; V.sc[i] = 1; V.fl[i] = 0; }
+}
+
+let now = 0;
+function draw() {
+  const c = g2;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, S, S);
+  // grid wells
+  c.fillStyle = '#0d1014';
+  for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) if ((r + k) % 2) c.fillRect(k * cell, r * cell, cell, cell);
+  const pulse = 0.5 + 0.5 * Math.sin(now / 140);
+  for (let i = 0; i < N * N; i++) {
+    const col = V.col[i]; if (col < 0) continue;
+    const r = Math.floor(i / N), k = i % N;
+    const s = V.sc[i]; if (s <= 0.01) continue;
+    const x = (k + V.dx[i]) * cell, y = (r + V.dy[i]) * cell;
+    const w = cell * s, off = (cell - w) / 2;
+    c.drawImage(sprites[col], x + off, y + off, w, w);
+    if (V.fl[i] > 0) { c.globalAlpha = V.fl[i]; rr(c, x + off + cell * 0.06 * s, y + off + cell * 0.06 * s, w * 0.88, w * 0.88, w * 0.2); c.fillStyle = '#fff'; c.fill(); c.globalAlpha = 1; }
+  }
+  if (G.sel >= 0 && !G.busy) {
+    const r = Math.floor(G.sel / N), k = G.sel % N;
+    c.lineWidth = 3; c.strokeStyle = `rgba(255,210,58,${0.6 + 0.4 * pulse})`;
+    rr(c, k * cell + 2, r * cell + 2, cell - 4, cell - 4, cell * 0.2); c.stroke();
+  }
+  // floating score texts
+  for (let f = floats.length - 1; f >= 0; f--) {
+    const fl = floats[f], t = (now - fl.t0) / 900;
+    if (t >= 1) { floats.splice(f, 1); continue; }
+    c.globalAlpha = 1 - t * t;
+    c.font = `${Math.round(cell * (fl.big ? 0.62 : 0.46))}px "Russo One", Impact, sans-serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(fl.text, fl.x, fl.y - t * cell);
+    c.fillStyle = fl.color || '#ffd23a'; c.fillText(fl.text, fl.x, fl.y - t * cell);
+    c.globalAlpha = 1;
+  }
+}
+
+// ---------- animation queue ----------
+const Q = [];
+let cur = null;
+function q(dur, start, tick, end) { Q.push({ dur, start, tick, end }); }
+function stepAnim(t) {
+  for (;;) {
+    if (!cur) {
+      if (!Q.length) return;
+      cur = Q.shift(); cur.t0 = t; cur.start && cur.start();
+    }
+    const p = cur.dur <= 0 ? 1 : Math.min(1, (t - cur.t0) / cur.dur);
+    cur.tick && cur.tick(p);
+    if (p < 1) return;
+    const done = cur; cur = null; done.end && done.end();
+  }
+}
+const easeOut = (p) => 1 - (1 - p) * (1 - p);
+const easeIn = (p) => p * p;
+const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const D = (ms) => (RM ? ms * 0.5 : ms);
+
+function qSwap(i, j, back) {
+  const ri = Math.floor(i / N), ci = i % N, rj = Math.floor(j / N), cj = j % N;
+  const ddx = cj - ci, ddy = rj - ri;
+  q(D(110), null, (p) => { const e = easeOut(p); V.dx[i] = ddx * e; V.dy[i] = ddy * e; V.dx[j] = -ddx * e; V.dy[j] = -ddy * e; },
+    () => { if (!back) { const t = V.col[i]; V.col[i] = V.col[j]; V.col[j] = t; V.dx[i] = V.dy[i] = V.dx[j] = V.dy[j] = 0; } });
+  if (back) q(D(130), null, (p) => { const e = 1 - easeOut(p); V.dx[i] = ddx * e; V.dy[i] = ddy * e; V.dx[j] = -ddx * e; V.dy[j] = -ddy * e; },
+    () => { V.dx[i] = V.dy[i] = V.dx[j] = V.dy[j] = 0; });
+}
+
+function qRemove(removed, onStart) {
+  q(D(170), () => { onStart && onStart(); }, (p) => { for (const i of removed) { V.fl[i] = p < 0.35 ? p / 0.35 : 1 - (p - 0.35) / 0.65; V.sc[i] = p < 0.35 ? 1 + p * 0.25 : Math.max(0, 1.09 * (1 - (p - 0.35) / 0.65)); } },
+    () => { for (const i of removed) { V.col[i] = -1; V.sc[i] = 1; V.fl[i] = 0; } });
+}
+
+function qFall(board, from) {
+  let maxd = 1;
+  for (let i = 0; i < N * N; i++) { const r = Math.floor(i / N); maxd = Math.max(maxd, r - from[i]); }
+  const dur = D(Math.min(300, 90 + maxd * 26));
+  q(dur, () => {
+    for (let i = 0; i < N * N; i++) { const r = Math.floor(i / N); V.col[i] = board[i]; V.dy[i] = from[i] - r; V.dx[i] = 0; V.sc[i] = 1; }
+  }, (p) => {
+    for (let i = 0; i < N * N; i++) { const r = Math.floor(i / N); const d = r - from[i]; V.dy[i] = -d * (1 - easeIn(p)); }
+  }, () => { for (let i = 0; i < N * N; i++) V.dy[i] = 0; });
+}
+
+function qWait(ms, fn) { q(D(ms), null, null, fn); }
+
+// ---------- HUD ----------
+function hud() {
+  $('hudLevel').textContent = G.level;
+  const tgt = E.target(G.level);
+  $('hudLines').innerHTML = `${G.lines}<small>/${tgt}</small>`;
+  $('hudLines').classList.toggle('done', G.lines >= tgt);
+  $('hudScore').textContent = fmt(G.score);
+  $('nChange').textContent = G.tokens.change; $('nBomb').textContent = G.tokens.bomb; $('nCross').textContent = G.tokens.cross;
+  const playing = G.screen === 'play' && !G.busy && !G.paused;
+  ['change', 'bomb', 'cross'].forEach((k) => {
+    const b = $('tok' + k[0].toUpperCase() + k.slice(1));
+    b.disabled = !playing || G.tokens[k] === 0;
+    b.classList.toggle('armed', G.mode === k);
+    b.classList.toggle('pulse', G.stuck && G.tokens[k] > 0);
+  });
+  hudTime();
+}
+function hudTime() {
+  const f = Math.max(0, G.timeLeft / CFG.timePerLevel);
+  $('tubeFill').style.transform = `scaleX(${f})`;
+  $('tube').classList.toggle('warn', G.timeLeft <= 15);
+  $('secs').textContent = Math.ceil(Math.max(0, G.timeLeft));
+}
+function hint(text) { const h = $('hint'); if (text) { h.textContent = text; h.hidden = false; } else h.hidden = true; }
+function banner(text) { const b = $('banner'); if (text) { b.textContent = text; b.hidden = false; } else b.hidden = true; }
+function float(text, i, opts = {}) {
+  const r = i == null ? 3.5 : Math.floor(i / N), k = i == null ? 3.5 : i % N;
+  floats.push({ text, x: (k + 0.5) * cell, y: (r + 0.5) * cell, t0: performance.now(), ...opts });
+}
+
+// ---------- applying engine results ----------
+function centroid(cells) { let r = 0, k = 0; for (const i of cells) { r += Math.floor(i / N); k += i % N; } return Math.round(r / cells.length) * N + Math.round(k / cells.length); }
+
+function playWaves(res) {
+  res.waves.forEach((w) => {
+    qRemove(w.removed, () => {
+      if (w.bomb) { Sfx.bomb(); float('BOMBA!', null, { big: true, color: '#ff7ad1' }); return; }
+      Sfx.pop(w.wave, w.runs);
+      G.lines += w.runs; G.score += w.points;
+      const tk = w.tokens.change + w.tokens.bomb + w.tokens.cross;
+      G.tokens.change += w.tokens.change; G.tokens.bomb += w.tokens.bomb; G.tokens.cross += w.tokens.cross;
+      if (tk) { Sfx.token(); }
+      const c = centroid(w.removed);
+      float(`+${fmt(w.points)}` + (w.wave > 1 ? ` ×${w.wave}` : ''), c, { big: w.wave > 2 });
+      if (w.tokens.bomb) float('BOMBA +1', c + N < N * N ? c + N : c, { color: '#ff7ad1' });
+      else if (w.tokens.change) float('IZMJENA +1', c + N < N * N ? c + N : c, { color: '#3ddc84' });
+      if (w.tokens.cross) float('CROSS +1', c - N >= 0 ? c - N : c, { color: '#39d0ff' });
+      hud();
+    });
+    qFall(w.board, w.from);
+  });
+}
+
+function beginAction() { G.busy = true; G.sel = -1; G.stuck = false; hint(null); hud(); }
+function endAction() {
+  qWait(10, () => {
+    G.busy = false;
+    if (G.lines >= E.target(G.level)) return levelDone();
+    if (!E.hasMoves(G.board)) {
+      const any = G.tokens.change + G.tokens.bomb + G.tokens.cross;
+      if (!any) return gameOver('moves');
+      G.stuck = true; hint('Nema poteza. Iskoristi token!');
+    }
+    hud();
+  });
+}
+
+function doSwap(i, j) {
+  const res = E.swap(G.board, i, j, G.ctx);
+  if (!res.ok) { Sfx.bad(); G.sel = -1; G.busy = true; qSwap(i, j, true); qWait(0, () => { G.busy = false; hud(); }); return; }
+  Sfx.swap(); beginAction();
+  qSwap(i, j, false);
+  G.board = res.board;
+  playWaves(res);
+  endAction();
+}
+
+function doExchange(i, j) {
+  const res = E.exchange(G.board, i, j, G.ctx);
+  if (!res.ok) { Sfx.bad(); return; }
+  G.tokens.change--; G.mode = null; G.sel = -1;
+  Sfx.change(); beginAction();
+  const ri = Math.floor(i / N), ci = i % N, rj = Math.floor(j / N), cj = j % N;
+  q(D(240), null, (p) => { const e = easeOut(p); V.dx[i] = (cj - ci) * e; V.dy[i] = (rj - ri) * e; V.dx[j] = (ci - cj) * e; V.dy[j] = (ri - rj) * e; },
+    () => { const t = V.col[i]; V.col[i] = V.col[j]; V.col[j] = t; V.dx[i] = V.dy[i] = V.dx[j] = V.dy[j] = 0; });
+  G.board = res.board;
+  playWaves(res);
+  endAction();
+}
+
+function doBomb(i) {
+  const res = E.bomb(G.board, i, G.ctx);
+  G.tokens.bomb--; G.mode = null; beginAction();
+  const color = G.board[i];
+  q(D(260), null, (p) => { for (let k = 0; k < N * N; k++) if (V.col[k] === color) V.fl[k] = 0.5 + 0.5 * Math.sin(p * Math.PI * 4); }, () => { for (let k = 0; k < N * N; k++) V.fl[k] = 0; });
+  G.board = res.board;
+  playWaves(res);
+  endAction();
+}
+
+function doCross() {
+  G.tokens.cross--; G.mode = null; beginAction(); Sfx.shuffle();
+  const nb = E.shuffle(G.board, G.ctx); G.board = nb;
+  q(D(160), null, (p) => { for (let k = 0; k < N * N; k++) V.sc[k] = 1 - easeIn(p); }, () => setView(nb));
+  q(D(180), () => { for (let k = 0; k < N * N; k++) V.sc[k] = 0; }, (p) => { for (let k = 0; k < N * N; k++) V.sc[k] = easeOut(p); }, () => { for (let k = 0; k < N * N; k++) V.sc[k] = 1; });
+  endAction();
+}
+
+// ---------- input ----------
+let down = null;
+function cellAt(ev) {
+  const rc = cv.getBoundingClientRect();
+  const x = (ev.clientX - rc.left) / rc.width * N, y = (ev.clientY - rc.top) / rc.height * N;
+  if (x < 0 || y < 0 || x >= N || y >= N) return { i: -1, x, y };
+  return { i: Math.floor(y) * N + Math.floor(x), x, y };
+}
+const adjacent = (a, b) => { const ra = Math.floor(a / N), ca = a % N, rb = Math.floor(b / N), cb = b % N; return Math.abs(ra - rb) + Math.abs(ca - cb) === 1; };
+
+cv.addEventListener('pointerdown', (ev) => {
+  if (G.screen !== 'play' || G.busy || G.paused) return;
+  Sfx.init();
+  const p = cellAt(ev); if (p.i < 0) return;
+  ev.preventDefault();
+  if (G.mode === 'bomb') { doBomb(p.i); return; }
+  if (G.mode === 'change') {
+    if (G.sel < 0) { G.sel = p.i; Sfx.tick(); hint('IZMJENA: dodirni drugi kvadrat'); return; }
+    if (G.sel === p.i) { G.sel = -1; hint('IZMJENA: dodirni prvi kvadrat'); return; }
+    const a = G.sel; doExchange(a, p.i); hud(); return;
+  }
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+  if (G.sel >= 0 && G.sel !== p.i && adjacent(G.sel, p.i)) { const a = G.sel; G.sel = -1; doSwap(a, p.i); down = null; return; }
+  if (G.sel === p.i) { G.sel = -1; down = null; return; }
+  G.sel = p.i; Sfx.tick(); down = { i: p.i, x: p.x, y: p.y };
+});
+cv.addEventListener('pointermove', (ev) => {
+  if (!down || G.busy) return;
+  const p = cellAt(ev);
+  const dx = p.x - down.x, dy = p.y - down.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.45) return;
+  const r = Math.floor(down.i / N), k = down.i % N;
+  let j = -1;
+  if (Math.abs(dx) > Math.abs(dy)) { if (dx > 0 && k < N - 1) j = down.i + 1; if (dx < 0 && k > 0) j = down.i - 1; }
+  else { if (dy > 0 && r < N - 1) j = down.i + N; if (dy < 0 && r > 0) j = down.i - N; }
+  const a = down.i; down = null;
+  if (j >= 0) { G.sel = -1; doSwap(a, j); }
+});
+const up = () => { down = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+function arm(kind) {
+  if (G.screen !== 'play' || G.busy || G.paused || !G.tokens[kind]) return;
+  Sfx.init();
+  if (G.mode === kind) { G.mode = null; $('palette').hidden = true; G.sel = -1; hint(G.stuck ? 'Nema poteza. Iskoristi token!' : null); hud(); return; }
+  G.sel = -1; $('palette').hidden = true;
+  if (kind === 'cross') { doCross(); return; }
+  G.mode = kind;
+  hint(kind === 'bomb' ? 'BOMBA: dodirni boju koju brišeš' : 'IZMJENA: dodirni prvi kvadrat');
+  hud();
+}
+$('tokChange').onclick = () => arm('change');
+$('tokBomb').onclick = () => arm('bomb');
+$('tokCross').onclick = () => arm('cross');
+
+$('muteBtn').onclick = () => { Sfx.init(); const m = Sfx.toggle(); $('muteBtn').textContent = m ? 'ZVUK: OFF' : 'ZVUK: ON'; };
+$('muteBtn').textContent = Sfx.muted ? 'ZVUK: OFF' : 'ZVUK: ON';
+$('exitBtn').onclick = () => {
+  if (G.screen === 'play' || G.screen === 'intro') confirmExit();
+  else showTitle();
+};
+
+// ---------- screens ----------
+const ov = $('ov'), card = $('ovCard');
+function show(html) { card.innerHTML = html; ov.hidden = false; const f = card.querySelector('[autofocus]') || card.querySelector('button'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 30); }
+function hide() { ov.hidden = true; }
+
+function showTitle() {
+  G.screen = 'title'; banner(null); hint(null);
+  show(`
+    <h1>CHANGER</h1>
+    <button class="btn" id="bPlay">IGRAJ</button>
+    <div class="row"><button class="btn alt" id="bScores">REKORDI</button><button class="btn alt" id="bHow">KAKO SE IGRA</button></div>
+    <p class="sub">10 nivoa · ${CFG.timePerLevel} sekundi po nivou · slaži linije, štedi tokene, sruši finale</p>`);
+  $('bPlay').onclick = () => { Sfx.init(); newGame(); };
+  $('bScores').onclick = () => showScores(null, showTitle);
+  $('bHow').onclick = () => showHow(showTitle);
+  hud();
+}
+
+function showHow(back) {
+  show(`
+    <h2>Kako se igra</h2>
+    <div class="rules">
+      <div><b>Potez</b><span>Dodirni kvadrat pa susjedni, ili povuci prstom. Zamjena vrijedi samo ako složi 3 iste boje u redu ili stupcu.</span></div>
+      <div><b>Linije</b><span>Svaka složena linija, i ona koja upadne kaskadom, ide u brojač. Pun brojač prije isteka vremena = sljedeći nivo.</span></div>
+      <div><b>4×</b><span>Izmjena: odaberi bilo koja dva kvadrata, bilo gdje na ploči, i oni zamijene mjesta. Ne mora složiti liniju.</span></div>
+      <div><b>5×</b><span>Bomba: dodirni boju i nestane cijela ta boja s ploče.</span></div>
+      <div><b>✚</b><span>Cross (L, T ili + oblik): promiješa ploču.</span></div>
+      <div><b>Bodovi</b><span>Kaskade množe bodove ×2, ×3… Na kraju nivoa: svaka linija preko cilja 500, neiskorišten token 300, sekunda 10. Tokeni se ne prenose.</span></div>
+      <div><b>Taktika</b><span>Prije zadnje linije pripremi ploču i tokene pa jednim potezom sruši kaskadu što dublje preko cilja.</span></div>
+      <div><b>Kraj</b><span>Isteklo vrijeme ili nema poteza ni tokena.</span></div>
+    </div>
+    <button class="btn" id="bBack">NAZAD</button>`);
+  $('bBack').onclick = back;
+}
+
+function newGame() {
+  G.level = 1; G.score = 0;
+  startLevelIntro();
+}
+
+function startLevelIntro() {
+  G.screen = 'intro'; G.lines = 0; G.tokens = { change: 0, bomb: 0, cross: 0 }; G.timeLeft = CFG.timePerLevel;
+  G.mode = null; G.sel = -1; G.stuck = false; G.lastWarn = 99; $('palette').hidden = true;
+  G.ctx = E.ctxFor(G.level, E.rng((Date.now() ^ (G.level * 2654435761)) >>> 0));
+  G.board = E.generate(G.ctx); setView(G.board);
+  banner(null); hint(null); hud();
+  show(`
+    <h2>LEVEL ${G.level}</h2>
+    <div class="facts"><div>Cilj<b>${E.target(G.level)}</b></div><div>Boja<b>${E.colorsFor(G.level)}</b></div><div>Vrijeme<b>${CFG.timePerLevel}s</b></div></div>
+    <p class="sub">${G.level === CFG.levels ? 'Zadnji nivo. Ovo je onaj od 185.' : G.level === 1 ? 'Vrijeme stoji dok kvadrati padaju.' : 'Tokeni kreću od nule.'}</p>
+    <button class="btn" id="bGo">KRENI</button>`);
+  $('bGo').onclick = () => { Sfx.init(); hide(); G.screen = 'play'; hud(); };
+}
+
+function levelDone() {
+  G.screen = 'levelEnd'; G.mode = null; G.sel = -1; hint(null);
+  const tgt = E.target(G.level);
+  const lb = E.levelBonus(G.lines, tgt, G.tokens, G.timeLeft);
+  const before = G.score;
+  G.score += lb.total;
+  Sfx.level();
+  banner(lb.over >= 5 ? `FINALE! +${lb.over} PREKO` : 'LEVEL GOTOV');
+  hud();
+  const last = G.level >= CFG.levels;
+  setTimeout(() => {
+    banner(null);
+    show(`
+      <h2>LEVEL ${G.level} ✓</h2>
+      <div class="tally">
+        <div><span>Linije</span><span>${G.lines}/${tgt}</span></div>
+        <div><span>Preko cilja ${lb.over} × 500</span><span>${fmt(lb.overPts)}</span></div>
+        <div><span>Tokeni ${lb.tokens} × 300</span><span>${fmt(lb.tokenPts)}</span></div>
+        <div><span>Vrijeme ${lb.secs} s × 10</span><span>${fmt(lb.timePts)}</span></div>
+        <div class="total"><span>Bodovi</span><span id="tallyTotal">${fmt(before)}</span></div>
+      </div>
+      <button class="btn" id="bNext">${last ? 'KRAJ IGRE' : 'LEVEL ' + (G.level + 1)}</button>`);
+    countUp($('tallyTotal'), before, G.score, 900);
+    $('bNext').onclick = () => {
+      if (last) { gameOver('finished'); return; }
+      G.level++; startLevelIntro();
+    };
+  }, 900);
+}
+
+function countUp(el, a, b, ms) {
+  const t0 = performance.now();
+  const f = (t) => { const p = Math.min(1, (t - t0) / ms); el.textContent = fmt(a + (b - a) * easeOut(p)); if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+
+function gameOver(reason) {
+  G.screen = 'over'; G.mode = null; G.sel = -1; G.busy = false; hint(null); $('palette').hidden = true;
+  hud();
+  const finished = reason === 'finished';
+  if (finished) Sfx.level(); else Sfx.over();
+  banner(finished ? 'GAME FINISHED, MAN!' : reason === 'time' ? 'VRIJEME!' : reason === 'moves' ? 'NEMA VIŠE POTEZA' : 'GAME OVER');
+  setTimeout(() => {
+    banner(finished ? 'GAME FINISHED, MAN!' : null);
+    const list = scores();
+    const qualifies = G.score > 0 && (list.length < 10 || G.score > list[list.length - 1].score);
+    const best = list.length ? list[0].score : 0;
+    show(`
+      <h2>${finished ? 'GAME FINISHED, MAN!' : 'GAME OVER'}</h2>
+      <div class="facts"><div>Bodovi<b>${fmt(G.score)}</b></div><div>Level<b>${G.level}</b></div></div>
+      <p class="sub">${G.score > best ? 'Novi rekord na ovom uređaju!' : 'Rekord je ' + fmt(best) + '. Još ' + fmt(best - G.score) + ' do vrha.'}</p>
+      ${qualifies ? `<label class="sub" for="nameIn">Upiši ime za tablicu</label><input id="nameIn" maxlength="12" autocomplete="off" value="${esc(store.get('lastName', ''))}" autofocus>
+      <button class="btn" id="bSave">SPREMI</button>` : `<button class="btn" id="bScoresGo">REKORDI</button>`}
+      <button class="btn alt" id="bAgain">IGRAJ PONOVO</button>`);
+    if (qualifies) {
+      const save = () => {
+        const name = ($('nameIn').value || 'IGRAČ').toUpperCase().slice(0, 12);
+        store.set('lastName', name);
+        const entry = { name, score: G.score, level: G.level, date: new Date().toLocaleDateString('hr-HR') };
+        const all = store.get('scores', []); all.push(entry); all.sort((a, b) => b.score - a.score); store.set('scores', all.slice(0, 10));
+        showScores(entry, showTitle);
+      };
+      $('bSave').onclick = save;
+      $('nameIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+    } else $('bScoresGo').onclick = () => showScores(null, showTitle);
+    $('bAgain').onclick = () => { banner(null); newGame(); };
+  }, 1100);
+}
+
+function scores() {
+  const all = store.get('scores', []).slice();
+  all.sort((a, b) => b.score - a.score);
+  return all.slice(0, 10);
+}
+
+function showScores(mine, back) {
+  banner(null);
+  const list = scores();
+  const top = list[0];
+  const rows = list.map((s, k) => {
+    const isMe = mine && s.score === mine.score && s.name === mine.name && s.date === mine.date;
+    return `<tr class="${isMe ? 'me' : ''}"><td>${k + 1}.</td><td>${esc(s.name)}</td><td class="r">${fmt(s.score)}</td><td class="d">L${s.level} · ${esc(s.date)}</td></tr>`;
+  }).join('');
+  const msg = mine ? `CHANGER: ${fmt(mine.score)} bodova, level ${mine.level}. Skini me!` : '';
+  show(`
+    <h2>${mine && top === mine ? 'NOVI REKORD' : 'REKORDI'}</h2>
+    ${rows ? `<table class="scores"><tbody>${rows}</tbody></table>` : '<p class="sub">Još nema rekorda. Prvi koji odigra postavlja ljestvicu.</p>'}
+    ${mine ? `<textarea id="shareTxt" rows="2" readonly>${esc(msg)}</textarea><button class="btn alt" id="bCopy">KOPIRAJ REZULTAT</button><div class="copied" id="copied"></div>` : '<p class="sub">Rekordi se čuvaju na ovom uređaju, kao na aparatu u kafiću.</p>'}
+    <button class="btn" id="bBack">NAZAD</button>`);
+  $('bBack').onclick = back;
+  if (mine) $('bCopy').onclick = () => {
+    const ta = $('shareTxt');
+    const ok = () => { $('copied').textContent = 'Kopirano. Zalijepi u WhatsApp.'; };
+    const fallback = () => { ta.focus(); ta.select(); $('copied').textContent = 'Označeno. Kopiraj ručno.'; };
+    try { navigator.clipboard.writeText(msg).then(ok, fallback); } catch (e) { fallback(); }
+  };
+}
+
+function confirmExit() {
+  const wasPaused = G.paused; G.paused = true;
+  show(`<h2>Prekinuti igru?</h2><p class="sub">Bodovi do sada idu u tablicu.</p>
+    <div class="row"><button class="btn alt" id="bNo">NASTAVI</button><button class="btn" id="bYes">PREKINI</button></div>`);
+  $('bNo').onclick = () => { G.paused = wasPaused; if (G.screen === 'intro') introAgain(); else hide(); hud(); };
+  $('bYes').onclick = () => { G.paused = false; hide(); gameOver('quit'); };
+}
+function introAgain() {
+  show(`<h2>LEVEL ${G.level}</h2>
+    <div class="facts"><div>Cilj<b>${E.target(G.level)}</b></div><div>Boja<b>${E.colorsFor(G.level)}</b></div><div>Vrijeme<b>${CFG.timePerLevel}s</b></div></div>
+    <button class="btn" id="bGo">KRENI</button>`);
+  $('bGo').onclick = () => { hide(); G.screen = 'play'; hud(); };
+}
+
+function pauseScreen() {
+  if (G.screen !== 'play' || G.paused) return;
+  G.paused = true; hud();
+  show(`<h2>PAUZA</h2><p class="sub">Vrijeme stoji.</p><button class="btn" id="bRes">NASTAVI</button>`);
+  $('bRes').onclick = () => { G.paused = false; hide(); hud(); };
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseScreen(); });
+
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// ---------- main loop ----------
+let last = performance.now();
+function loop(t) {
+  now = t;
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  stepAnim(t);
+  // Clock runs only while the board is idle: falling tiles never cost time.
+  if (G.screen === 'play' && !G.paused && !G.busy && !cur && !Q.length) {
+    G.timeLeft -= dt;
+    const s = Math.ceil(G.timeLeft);
+    if (G.timeLeft <= 10 && s < G.lastWarn && s > 0) { G.lastWarn = s; Sfx.warn(); }
+    if (G.timeLeft <= 0) { G.timeLeft = 0; hudTime(); gameOver('time'); }
+    else hudTime();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ---------- boot ----------
+const ro = new ResizeObserver(() => { resize(); draw(); });
+ro.observe($('app'));
+resize();
+G.ctx = E.ctxFor(1, E.rng(12345));
+G.board = E.generate(G.ctx); setView(G.board);
+hud();
+
+function boot(data) {
+  if (data && data.level && data.screen && data.screen !== 'title' && data.screen !== 'over') {
+    G.level = data.level; G.score = data.score || 0; startLevelIntro();
+  } else showTitle();
+}
+if (window.claude && window.claude.hot) {
+  window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ level: G.level, score: G.score, screen: G.screen }));
+}
+if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot);
+else boot(window.claude && window.claude.hot && window.claude.hot.data || {});
+if (document.fonts && document.fonts.load) document.fonts.load('20px "Russo One"').then(draw, () => {});
+window.changerDebug = { G, E, doSwap, arm, doBomb, doExchange };
+requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

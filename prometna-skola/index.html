@@ -1,0 +1,825 @@
+<title>Prometna škola</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;800;900&family=Lexend:wght@400;500;600&display=swap">
+<style>
+/* Layout: asfaltna traka kao zaglavlje, jedan stupac kartica (mob), dva stupca na širem ekranu; boje prometnih znakova kao akcenti */
+:root{
+  --bg:#EDF1F5; --surface:#FFFFFF; --surface-2:#F4F7FA; --ink:#17202B; --muted:#56657A; --line:#D3DCE5;
+  --accent:#1E5BB8; --accent-ink:#FFFFFF; --mark:#F6C700; --mark-ink:#17202B;
+  --ok:#17834B; --ok-bg:#E2F4E9; --bad:#C2262B; --bad-bg:#FBE7E5;
+  --asphalt:#2A323C; --asphalt-ink:#F4F6F8; --paper:#F7F9FB;
+  --font-display:'Overpass','Arial Narrow',Arial,sans-serif;
+  --font-body:'Lexend','Segoe UI',Roboto,system-ui,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151B; --surface:#19212A; --surface-2:#202A35; --ink:#E7EDF3; --muted:#9BAABA; --line:#2D3946;
+  --accent:#5E97F2; --accent-ink:#0B1220; --mark:#FFD23F; --mark-ink:#17202B;
+  --ok:#4CCB8B; --ok-bg:#132D1F; --bad:#FF7070; --bad-bg:#3A1B1C;
+  --asphalt:#0A0E13; --asphalt-ink:#F4F6F8; --paper:#E9EEF3; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#10151B; --surface:#19212A; --surface-2:#202A35; --ink:#E7EDF3; --muted:#9BAABA; --line:#2D3946;
+  --accent:#5E97F2; --accent-ink:#0B1220; --mark:#FFD23F; --mark-ink:#17202B;
+  --ok:#4CCB8B; --ok-bg:#132D1F; --bad:#FF7070; --bad-bg:#3A1B1C;
+  --asphalt:#0A0E13; --asphalt-ink:#F4F6F8; --paper:#E9EEF3; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;margin:0}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--font-display);line-height:1.12;text-wrap:balance;margin:0}
+p{margin:0}
+
+.road{background:var(--asphalt);color:var(--asphalt-ink);position:relative;overflow:hidden}
+.road::after{content:"";position:absolute;left:0;right:0;bottom:10px;height:4px;
+  background:repeating-linear-gradient(90deg,var(--mark) 0 34px,transparent 34px 60px);opacity:.9}
+.road-in{max-width:780px;margin:0 auto;padding:18px 16px 30px;display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.09em;font-size:12px;opacity:.75}
+.road h1{font-weight:900;font-size:clamp(30px,8vw,44px);letter-spacing:-.01em}
+.road h1 span{color:var(--mark)}
+.topbar{display:flex;align-items:center;gap:12px}
+.back{background:transparent;border:1.5px solid rgba(255,255,255,.35);color:var(--asphalt-ink);border-radius:999px;
+  padding:6px 14px;font-family:var(--font-display);font-weight:800;font-size:14px;cursor:pointer}
+.back:focus-visible,.btn:focus-visible,.opt:focus-visible,.tile:focus-visible,.tab:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+
+main{max-width:780px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:flex;flex-direction:column;gap:18px}
+
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:620px){.grid{grid-template-columns:1fr 1fr}}
+.tile{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center;text-align:left;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r);padding:14px;cursor:pointer;transition:transform .15s,border-color .15s}
+.tile:hover{border-color:var(--accent);transform:translateY(-1px)}
+.tile .ic{width:58px;height:58px;display:grid;place-items:center}
+.tile .ic > svg{width:54px;height:54px}
+.fit svg{width:100%;height:auto;display:block}
+.tile h3{font-size:19px;font-weight:800}
+.tile small{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:2px}
+.stars{display:flex;gap:3px;margin-top:6px}
+.stars svg{width:17px;height:17px}
+.tile.exam{background:var(--asphalt);color:var(--asphalt-ink);border-color:var(--asphalt)}
+.tile.exam small{color:var(--asphalt-ink);opacity:.75}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card h2{font-size:22px;font-weight:900}
+.card h3{font-size:18px;font-weight:800}
+.lead{color:var(--muted)}
+.src{font-size:12px;color:var(--muted);font-family:var(--font-display);font-weight:600;letter-spacing:.03em}
+.term{font-weight:600;color:var(--accent)}
+ul.rules{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+ul.rules li{padding-left:22px;position:relative}
+ul.rules li::before{content:"";position:absolute;left:4px;top:.62em;width:9px;height:9px;border-radius:2px;background:var(--mark);transform:rotate(45deg)}
+.note{background:var(--surface-2);border-radius:10px;padding:12px 14px;font-size:15px}
+.badge{display:inline-block;font-family:var(--font-display);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+  background:#7B3FB0;color:#fff;border-radius:6px;padding:3px 8px;align-self:flex-start}
+
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.tab{border:0;background:transparent;border-radius:999px;padding:10px;font-family:var(--font-display);font-weight:800;font-size:16px;cursor:pointer;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+
+.signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.sign{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:var(--surface-2);border-radius:10px;padding:10px 6px}
+.sign svg{width:64px;height:64px}
+.sign span{font-size:12.5px;line-height:1.25}
+
+.btn{border:0;border-radius:12px;padding:13px 18px;font-family:var(--font-display);font-weight:800;font-size:17px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.yellow{background:var(--mark);color:var(--mark-ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+
+/* quiz */
+.qhead{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-display);font-weight:800;font-size:14px;color:var(--muted)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mark);border-radius:99px;transition:width .3s}
+.art{display:flex;justify-content:center}
+.art svg{max-width:100%;height:auto}
+.art .one{width:150px;min-height:150px}
+.art .one > svg{width:100%;height:auto}
+.qtext{font-size:19px;font-weight:600;line-height:1.4}
+.tagline{font-size:12px;font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opts.two{display:grid;grid-template-columns:1fr 1fr}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;background:var(--surface);border:2px solid var(--line);border-radius:12px;
+  padding:13px 14px;font-size:16px;cursor:pointer;min-height:54px;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.dim{opacity:.55}
+.opt .sw{width:18px;height:18px;border-radius:5px;flex:none;border:1.5px solid rgba(0,0,0,.25)}
+.opt .oa{width:44px;height:44px;flex:none}
+.opt .oa svg{width:100%;height:100%}
+.opts.two .opt{justify-content:center;font-family:var(--font-display);font-weight:800;font-size:18px}
+.fb{border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.fb.ok{background:var(--ok-bg)} .fb.bad{background:var(--bad-bg)}
+.fb b{font-family:var(--font-display);font-weight:900;font-size:18px}
+.fb.ok b{color:var(--ok)} .fb.bad b{color:var(--bad)}
+
+.scene{width:100%;max-width:420px;border-radius:12px;display:block}
+.scenebox{display:flex;flex-direction:column;align-items:center;gap:10px}
+
+.big{font-family:var(--font-display);font-weight:900;font-size:52px;line-height:1}
+.bigstars{display:flex;gap:6px;justify-content:center}
+.bigstars svg{width:46px;height:46px}
+.center{text-align:center;align-items:center}
+.wrong{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:10px}
+.wrong .q{font-weight:600}
+.wrong .a{color:var(--ok);font-size:15px}
+.modscore{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px}
+.modscore b{font-family:var(--font-display);font-variant-numeric:tabular-nums}
+
+.lightdemo{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}
+@media (max-width:420px){.lightdemo{grid-template-columns:96px 1fr}}
+.lightdemo svg{width:100%;height:auto}
+.phase{font-family:var(--font-display);font-weight:900;font-size:20px}
+.blink{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{fill:#3A4048}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}.tile{transition:none}}
+
+.cop{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+@media (max-width:420px){.cop{grid-template-columns:96px 1fr}}
+.cop .fig{background:var(--paper);border-radius:10px;padding:6px}
+.cop .fig svg{width:100%;height:auto;display:block}
+.cop.wide{grid-template-columns:1fr}
+.cop.wide .fig{max-width:260px}
+.pos{font-style:italic;color:var(--muted);font-size:14.5px}
+.figart{background:var(--paper);border-radius:12px;padding:8px;display:flex;justify-content:center}
+.figart svg{height:170px;width:auto;max-width:100%}
+
+.flash{min-height:120px}
+.answer{background:var(--surface-2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.minisigns{display:flex;flex-wrap:wrap;gap:8px}
+.minisigns figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;text-align:center;font-size:11.5px;line-height:1.2}
+.minisigns svg{width:46px;height:46px}
+</style>
+
+<div class="road"><div class="road-in" id="hdr"></div></div>
+<main id="view"></main>
+
+<script>
+/* ============ ZNAKOVI (SVG) ============ */
+const C={r:'#D52B1E',b:'#1E5BB8',y:'#F6C700',k:'#151515',w:'#FFFFFF'};
+const S=(inner)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+const TRI=s=>`<path d="M50 9 L93 85 H7 Z" fill="#fff" stroke="${C.r}" stroke-width="9" stroke-linejoin="round"/>`+s;
+const RING=s=>`<circle cx="50" cy="50" r="42" fill="#fff" stroke="${C.r}" stroke-width="10"/>`+s;
+const BLUE=s=>`<circle cx="50" cy="50" r="46" fill="${C.b}" stroke="#fff" stroke-width="2"/>`+s;
+const SQ=s=>`<rect x="6" y="6" width="88" height="88" rx="8" fill="${C.b}" stroke="#fff" stroke-width="2"/>`+s;
+const walker=(c,tx,ty,sc)=>`<g transform="translate(${tx} ${ty}) scale(${sc})" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="6" r="5.5" fill="${c}" stroke="none"/><path d="M18 14 L15 33"/><path d="M17 18 L9 27 M17 18 L25 25"/><path d="M15 33 L8 50 M15 33 L24 41 L26 50"/></g>`;
+const bike=(c,tx,ty,sc)=>`<g transform="translate(${tx} ${ty}) scale(${sc})" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="24" r="10"/><circle cx="49" cy="24" r="10"/><path d="M11 24 L24 24 L37 10 L20 10 Z M24 24 L17 4 M13 4 L21 4 M37 10 L49 24 M37 10 L35 3 L41 3"/></g>`;
+const zebra=(y,c)=>{let s='';for(let x=24;x<=70;x+=9)s+=`<rect x="${x}" y="${y}" width="5" height="7" fill="${c}"/>`;return s};
+const octa=()=>{let p=[];for(let i=0;i<8;i++){const a=(Math.PI/8)+i*Math.PI/4;p.push((50+46*Math.cos(a)).toFixed(1)+','+(50+46*Math.sin(a)).toFixed(1))}return p.join(' ')};
+
+const SIGNS=[
+ // ZNAKOVI OPASNOSTI (sl. 1.11)
+ {id:'o1',g:'op',n:'Obilježeni pješački prijelaz',svg:S(TRI(walker(C.k,38,31,.78)+zebra(74,C.k)))},
+ {id:'o2',g:'op',n:'Opasnost na cesti',svg:S(TRI(`<rect x="45.5" y="34" width="9" height="30" rx="3" fill="${C.k}"/><circle cx="50" cy="73" r="5" fill="${C.k}"/>`))},
+ {id:'o3',g:'op',n:'Suženje ceste',svg:S(TRI(`<path d="M44 34 V48 Q44 56 38 62 V80 M56 34 V48 Q56 56 62 62 V80" fill="none" stroke="${C.k}" stroke-width="5.5" stroke-linecap="round"/>`))},
+ {id:'o4',g:'op',n:'Križanje cesta jednake važnosti',svg:S(TRI(`<path d="M35 46 L65 78 M65 46 L35 78" stroke="${C.k}" stroke-width="7" stroke-linecap="round"/>`))},
+ {id:'o5',g:'op',n:'Spajanje sporedne ceste pod pravim kutom s desne strane',svg:S(TRI(`<path d="M48 32 V80" stroke="${C.k}" stroke-width="8"/><path d="M50 52 H66" stroke="${C.k}" stroke-width="5"/>`))},
+ {id:'o6',g:'op',n:'Prijelaz ceste preko željezničke pruge bez branika ili polubranika',svg:S(TRI(`<rect x="29" y="50" width="42" height="21" rx="4" fill="${C.k}"/><rect x="34" y="54" width="9" height="7" fill="#fff"/><rect x="46" y="54" width="9" height="7" fill="#fff"/><rect x="58" y="54" width="9" height="7" fill="#fff"/><path d="M33 50 L37 44 H63 L67 50 Z" fill="${C.k}"/><circle cx="38" cy="74" r="3.5" fill="${C.k}"/><circle cx="62" cy="74" r="3.5" fill="${C.k}"/><rect x="26" y="78" width="48" height="2.5" fill="${C.k}"/>`))},
+ {id:'o7',g:'op',n:'Prijelaz ceste preko željezničke pruge s branicima i polubranicima',svg:S(TRI(`<g fill="${C.k}"><rect x="33" y="48" width="4" height="30"/><rect x="40" y="48" width="4" height="30"/><rect x="47" y="48" width="4" height="30"/><rect x="54" y="48" width="4" height="30"/><rect x="61" y="48" width="4" height="30"/><rect x="30" y="54" width="38" height="4"/><rect x="30" y="68" width="38" height="4"/></g>`))},
+ {id:'o8',g:'op',n:'Tramvajska pruga',svg:S(TRI(`<path d="M44 52 L50 42 L56 52 M45 42 H55" fill="none" stroke="${C.k}" stroke-width="2.5"/><rect x="26" y="52" width="48" height="19" rx="3" fill="${C.k}"/><g fill="#fff"><rect x="30" y="55" width="7" height="7"/><rect x="40" y="55" width="7" height="7"/><rect x="53" y="55" width="7" height="7"/><rect x="63" y="55" width="7" height="7"/></g><circle cx="35" cy="74" r="3.5" fill="${C.k}"/><circle cx="65" cy="74" r="3.5" fill="${C.k}"/><rect x="24" y="78" width="52" height="2.5" fill="${C.k}"/>`))},
+ {id:'o9',g:'op',n:'Biciklisti na cesti',svg:S(TRI(bike(C.k,28,50,.73)))},
+ // ZNAKOVI IZRIČITIH NAREDBI (sl. 1.12)
+ {id:'n1',g:'na',n:'Zabrana prometa za bicikle',svg:S(RING(bike(C.k,22,36,.93)))},
+ {id:'n2',g:'na',n:'Ograničenje brzine',svg:S(RING(`<text x="50" y="63" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="38" fill="${C.k}">60</text>`))},
+ {id:'n3',g:'na',n:'Nailazak na cestu s prednošću prolaska',svg:S(`<path d="M7 15 H93 L50 91 Z" fill="#fff" stroke="${C.r}" stroke-width="9" stroke-linejoin="round"/>`)},
+ {id:'n4',g:'na',n:'Obvezno zaustavljanje – STOP',svg:S(`<polygon points="${octa()}" fill="${C.r}" stroke="#fff" stroke-width="3"/><text x="50" y="59" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="25" fill="#fff">STOP</text>`)},
+ {id:'n5',g:'na',n:'Zabrana prometa u oba smjera',svg:S(RING(''))},
+ {id:'n6',g:'na',n:'Zabrana prometa u jednom smjeru',svg:S(`<circle cx="50" cy="50" r="46" fill="${C.r}" stroke="#fff" stroke-width="2"/><rect x="20" y="42" width="60" height="16" fill="#fff"/>`)},
+ {id:'n7',g:'na',n:'Biciklistička staza',svg:S(BLUE(bike('#fff',18,35,1.07)))},
+ {id:'n8',g:'na',n:'Pješačka staza',svg:S(BLUE(`<g fill="#fff" stroke="#fff" stroke-linecap="round"><circle cx="41" cy="25" r="7" stroke="none"/><path d="M33 36 H49 L54 60 H28 Z" stroke-width="2" stroke-linejoin="round"/><path d="M35 60 V78 M47 60 V78" stroke-width="5" fill="none"/><circle cx="63" cy="46" r="5" stroke="none"/><rect x="58" y="53" width="10" height="14" rx="2" stroke="none"/><path d="M60 67 V78 M66 67 V78" stroke-width="4" fill="none"/><path d="M50 42 L59 56" stroke-width="3" fill="none"/></g>`))},
+ {id:'n9',g:'na',n:'Zabranjeno polukružno okretanje',svg:S(RING(`<path d="M60 74 V45 Q60 32 49 32 Q38 32 38 45 V58" fill="none" stroke="${C.k}" stroke-width="6"/><polygon points="29,56 47,56 38,70" fill="${C.k}"/><path d="M24 24 L76 76" stroke="${C.r}" stroke-width="8"/>`))},
+ {id:'n10',g:'na',n:'Zabrana prometa za pješake',svg:S(RING(walker(C.k,36,27,.86)))},
+ {id:'n11',g:'na',n:'Obvezno obilaženje s lijeve strane',svg:S(BLUE(`<path d="M68 32 L40 60" stroke="#fff" stroke-width="11" stroke-linecap="round"/><polygon points="27,73 29,45 55,71" fill="#fff"/>`))},
+ {id:'n12',g:'na',n:'Obvezno obilaženje s desne strane',svg:S(BLUE(`<path d="M32 32 L60 60" stroke="#fff" stroke-width="11" stroke-linecap="round"/><polygon points="73,73 71,45 45,71" fill="#fff"/>`))},
+ // ZNAKOVI OBAVIJESTI (sl. 1.13)
+ {id:'b1',g:'ob',n:'Putokaz',svg:S(`<path d="M5 40 H80 L95 50 L80 60 H5 Z" fill="${C.y}" stroke="${C.k}" stroke-width="1.5"/><rect x="9" y="44" width="9" height="12" rx="1.5" fill="${C.b}"/><text x="13.5" y="53.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="9" fill="#fff">6</text><text x="22" y="53.5" font-family="Arial,sans-serif" font-weight="700" font-size="9.5" fill="${C.k}">Gospić 25 km</text>`)},
+ {id:'b2',g:'ob',n:'Ime naseljenog mjesta',svg:S(`<rect x="5" y="34" width="90" height="32" rx="3" fill="${C.y}" stroke="${C.k}" stroke-width="2.5"/><text x="50" y="56" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="17" fill="${C.k}">Šibenik</text>`)},
+ {id:'b3',g:'ob',n:'Bolnica',svg:S(`<rect x="18" y="8" width="64" height="84" rx="4" fill="${C.b}" stroke="#fff" stroke-width="2"/><rect x="26" y="15" width="48" height="48" rx="2" fill="#fff"/><text x="50" y="55" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="40" fill="${C.b}">H</text><text x="50" y="81" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="11" fill="#fff">Bolnica</text>`)},
+ {id:'b4',g:'ob',n:'Obilježen pješački prijelaz',svg:S(SQ(`<path d="M50 16 L87 81 H13 Z" fill="#fff"/>`+walker(C.k,39,36,.66)+zebra(71,C.k)))},
+ {id:'b5',g:'ob',n:'Obilježen prijelaz biciklističke staze',svg:S(SQ(`<path d="M50 16 L87 81 H13 Z" fill="#fff"/>`+bike(C.k,30,48,.66)+`<path d="M26 74 H74" stroke="${C.k}" stroke-width="3" stroke-dasharray="5 4"/>`))},
+ {id:'b6',g:'ob',n:'Cesta s prednošću prolaska',svg:S(`<path d="M50 4 L96 50 L50 96 L4 50 Z" fill="#fff" stroke="#333" stroke-width="2"/><path d="M50 20 L80 50 L50 80 L20 50 Z" fill="${C.y}" stroke="#333" stroke-width="1.5"/>`)},
+ {id:'b7',g:'ob',n:'Cesta s jednosmjernim prometom',svg:S(SQ(`<rect x="44" y="38" width="12" height="46" fill="#fff"/><polygon points="50,14 73,41 27,41" fill="#fff"/>`))},
+ {id:'b8',g:'ob',n:'Završetak biciklističke staze',svg:S(BLUE(bike('#fff',18,35,1.07)+`<path d="M18 82 L82 18" stroke="${C.r}" stroke-width="6" stroke-linecap="round"/>`))},
+];
+const SG=Object.fromEntries(SIGNS.map(s=>[s.id,s]));
+const GROUPS={
+ op:{n:'Znakovi opasnosti',fig:'sl. 1.11',page:13,d:'Upozoravaju vozače na opasnosti na cesti. Izrađuju se u obliku jednakostraničnog trokuta bijele boje s crvenim rubom, a u trokut je crnom bojom ucrtan simbol opasnosti koja prijeti sudionicima u prometu. Postavljaju se na dovoljno velikoj udaljenosti od opasnog mjesta kako bi vozači mogli prilagoditi vožnju uvjetima na cesti ili se zaustaviti ako je to potrebno.'},
+ na:{n:'Znakovi izričitih naredbi',fig:'sl. 1.12',page:14,d:'Sudionicima u prometu izriču zabranu, ograničenje ili obvezu. Dijele se u dvije podskupine: znakove zabrane i znakove obveze. Većina je izrađena u obliku kruga. Znakovi zabrane imaju crveni rub, a na bijeloj podlozi nacrtan je simbol zabrane. Znakovi obveze uglavnom su plave boje, a simbol je bijele boje. Postavljaju se na mjestu od kojeg počinje neka zabrana ili obveza i ako sudionik u prometu ne poštuje navedeni znak, čini prometni prekršaj.'},
+ ob:{n:'Znakovi obavijesti',fig:'sl. 1.13',page:'14–15',d:'Obavještavaju sudionike u prometu o sadržajima uz prometnicu, o imenima mjesta, rijeka, mostova, tunela, najavljuju smjerove kretanja, objavljuju prestanak neke zabrane i slično. Uglavnom su pravokutni, a prevladavaju plava i bijela boja. Pojedini znakovi obavijesti su bijele, zelene ili žute boje.'}
+};
+
+/* ============ SEMAFOR (SVG) ============ */
+const L={r:'#FF3B30',y:'#FFB000',g:'#19C37D',off:'#3A4048',box:'#22272E'};
+function lightSVG(st={}){
+  const hasArrow=!!st.arrow;
+  const ox=hasArrow?64:0, W=hasArrow?160:100;
+  let s=`<svg viewBox="0 0 ${W} 196" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+  s+=`<rect x="${ox+20}" y="4" width="60" height="186" rx="14" fill="${L.box}"/>`;
+  s+=`<circle cx="${ox+50}" cy="38" r="22" fill="${st.r?L.r:L.off}"/>`;
+  s+=`<circle cx="${ox+50}" cy="97" r="22" fill="${st.y?L.y:L.off}" ${st.blink?'class="blink"':''}/>`;
+  s+=`<circle cx="${ox+50}" cy="156" r="22" fill="${st.g?L.g:L.off}"/>`;
+  if(hasArrow){
+    s+=`<rect x="6" y="128" width="60" height="56" rx="12" fill="${L.box}"/><circle cx="36" cy="156" r="21" fill="${st.arrow==='on'?'#0F2A1E':L.off}"/>`;
+    s+=`<path d="M48 156 H26 M33 147 L24 156 L33 165" fill="none" stroke="${st.arrow==='on'?L.g:'#555B63'}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  return s+'</svg>';
+}
+function pedSVG(st={}){
+  const stand=c=>`<g fill="${c}"><circle cx="50" cy="26" r="6"/><rect x="43" y="34" width="14" height="22" rx="3"/><rect x="44" y="55" width="5" height="15"/><rect x="51" y="55" width="5" height="15"/></g>`;
+  return `<svg viewBox="0 0 100 196" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="20" y="4" width="60" height="186" rx="14" fill="${L.box}"/>
+  <circle cx="50" cy="52" r="27" fill="#1a1d22"/><circle cx="50" cy="142" r="27" fill="#1a1d22"/>
+  <g transform="translate(0 2)">${stand(st.r?L.r:'#4a3030')}</g>
+  <g transform="translate(36 118) scale(.85)">${walker(st.g?L.g:'#2c4a3a',0,0,1).replace('stroke-width="5"','stroke-width="6"')}</g></svg>`;
+}
+
+/* ============ POLICAJAC (SVG) ============ */
+const P={skin:'#E7BC92',shirt:'#FFFFFF',ol:'#3B4652',pants:'#2B3442',tie:'#C77B95'};
+const arm=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${P.ol}" stroke-width="10" stroke-linecap="round"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${P.shirt}" stroke-width="7" stroke-linecap="round"/>`;
+const palmEdge=(x,y,rot=0)=>`<ellipse cx="${x}" cy="${y}" rx="2.6" ry="6.5" fill="${P.skin}" stroke="${P.ol}" stroke-width="1" transform="rotate(${rot} ${x} ${y})"/>`;
+const palmFace=(x,y,rot=0)=>`<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="5.2" ry="6.8" fill="${P.skin}" stroke="${P.ol}" stroke-width="1"/><path d="M${x-2.5} ${y-6} V${y-2} M${x} ${y-6.5} V${y-2} M${x+2.5} ${y-6} V${y-2}" stroke="${P.ol}" stroke-width=".8"/></g>`;
+function front(extra, leftDown=true, rightDown=false){
+  return `<rect x="47" y="92" width="12" height="52" rx="3" fill="${P.pants}"/><rect x="61" y="92" width="12" height="52" rx="3" fill="${P.pants}"/>
+  <rect x="44" y="142" width="16" height="7" rx="3" fill="#111"/><rect x="60" y="142" width="16" height="7" rx="3" fill="#111"/>
+  ${leftDown?arm(75,49,80,90)+`<circle cx="80.5" cy="93" r="4" fill="${P.skin}"/>`:''}
+  ${rightDown?arm(45,49,40,90)+`<circle cx="39.5" cy="93" r="4" fill="${P.skin}"/>`:''}
+  <path d="M44 50 Q44 44 50 44 H70 Q76 44 76 50 V94 H44 Z" fill="${P.shirt}" stroke="${P.ol}" stroke-width="1.5"/>
+  <path d="M58 45 H62 L63 70 L60 74 L57 70 Z" fill="${P.tie}"/><rect x="44" y="88" width="32" height="5" fill="#222"/>
+  <rect x="56" y="38" width="8" height="8" fill="${P.skin}"/><circle cx="60" cy="31" r="10" fill="${P.skin}"/>
+  <path d="M47 23 Q60 9 73 23 Z" fill="#fff" stroke="${P.ol}" stroke-width="1.2"/><rect x="48" y="21" width="24" height="5" fill="${P.pants}"/>
+  <path d="M50 26.5 Q60 30.5 70 26.5" stroke="#111" stroke-width="2" fill="none"/>${extra}`;
+}
+const COPSVG=[
+  `<svg viewBox="0 -14 120 168" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${front(arm(45,49,41,6)+palmEdge(41,-1))}</svg>`,
+  `<svg viewBox="0 -14 120 168" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${front(arm(45,49,41,6)+palmFace(41,-1))}</svg>`,
+  `<svg viewBox="-12 -14 132 168" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${front(arm(45,49,4,49)+palmFace(-1,49,-90))}</svg>`,
+  `<svg viewBox="-4 -14 258 168" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${front('',true,true)}<g transform="translate(130 0)">${front(arm(45,49,6,49)+arm(75,49,114,49)+`<circle cx="3" cy="49" r="4" fill="${P.skin}"/><circle cx="117" cy="49" r="4" fill="${P.skin}"/>`,false,false)}</g><text x="120" y="80" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#56657A">ili</text></svg>`,
+  `<svg viewBox="0 -14 126 168" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+   <rect x="53" y="92" width="14" height="52" rx="3" fill="${P.pants}"/><rect x="52" y="142" width="24" height="7" rx="3" fill="#111"/>
+   <path d="M49 50 Q49 44 55 44 H65 Q71 44 71 50 V94 H49 Z" fill="${P.shirt}" stroke="${P.ol}" stroke-width="1.5"/><rect x="49" y="88" width="22" height="5" fill="#222"/>
+   <rect x="56" y="38" width="8" height="8" fill="${P.skin}"/><circle cx="60" cy="31" r="10" fill="${P.skin}"/>
+   <path d="M49 23 Q59 10 71 22 Z" fill="#fff" stroke="${P.ol}" stroke-width="1.2"/><rect x="49" y="21" width="22" height="5" fill="${P.pants}"/>
+   <path d="M70 25 L80 27.5" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+   ${arm(61,50,108,50)}${palmEdge(112,50)}</svg>`
+];
+const GESTURES=[
+ {pos:'Desna ruka podignuta okomito s otvorenom šakom, dlanom prema lijevo.',
+  mean:'Obvezno zaustavljanje za sva vozila ispred raskrižja i zabrana prelaska kolnika za pješake. Znak znači zabranu prolaska za sva vozila osim onih koja se, u trenutku kad je znak dan, ne mogu na siguran način zaustaviti (već prelaze preko raskrižja).',
+  short:'Sva vozila ispred raskrižja moraju stati, a pješaci ne smiju prelaziti kolnik.'},
+ {pos:'Desna ruka podignuta okomito s otvorenom šakom, dlanom prema naprijed.',
+  mean:'Kad se policajac nalazi na kolniku, na cesti izvan raskrižja ovaj znak znači obvezno zaustavljanje za sva vozila prema kojima je dlan okrenut.',
+  short:'Na cesti izvan raskrižja moraju stati sva vozila prema kojima je dlan okrenut.'},
+ {pos:'Vodoravno odručena ili predručena ruka s dlanom otvorene šake usmjerenim prema određenom sudioniku u prometu.',
+  mean:'Sudionik prometa prema kojemu je dlan okrenut mora se zaustaviti.',
+  short:'Mora stati samo sudionik prema kojemu je dlan okrenut.'},
+ {pos:'Tijelo u normalnom stojećem stavu ili tijelo u tom stavu s rukama vodoravno odručenim.',
+  mean:'Sudionici u prometu prema kojima su okrenuta leđa ili prsa policajca moraju se zaustaviti, a sudionici koji dolaze s bočnih strana imaju pravo prolaska.',
+  short:'Staju oni prema kojima su okrenuta leđa ili prsa, a prolaze oni koji dolaze s bočnih strana.'},
+ {pos:'Desna ruka vodoravno predručena s otvorenom šakom, dlanom prema lijevo.',
+  mean:'Zabrana prolaska za sve sudionike u prometu čiji smjer kretanja siječe smjer ispružene ruke (vozila koja dolaze bočno iz smjera u kojem policajac gleda mogu nastaviti kretanje iza njegovih leđa ravno ili desno).',
+  short:'Ne smiju proći oni čiji smjer kretanja siječe smjer ispružene ruke.'},
+];
+
+/* ============ RASKRIŽJA (scene) ============ */
+const ROUTES={
+ S_str:{a:'M180 255 L180 -60',w:'M180 230 L180 96'},
+ S_right:{a:'M180 255 L180 215 Q180 180 215 180 L380 180',w:'M180 230 L180 215 Q180 180 215 180 L238 180'},
+ N_left:{a:'M140 65 L140 120 Q140 180 200 180 L380 180',w:'M140 90 L140 120 Q140 180 200 180 L238 180'},
+ N_str:{a:'M140 65 L140 380',w:'M140 90 L140 226'},
+ E_str:{a:'M255 140 L-60 140',w:'M230 140 L94 140'},
+ W_str:{a:'M65 180 L380 180',w:'M90 180 L226 180'},
+ W_left:{a:'M65 180 L110 180 Q180 180 180 110 L180 -60',w:'M90 180 L110 180 Q180 180 180 110 L180 96'},
+ T_str:{a:'M40 180 L420 180',w:'M82 180 L226 180'},
+};
+const SIGNPOS={S:[204,226],N:[94,72],E:[226,94],W:[72,204]};
+const SCENES={
+ s1:{fig:'Slika 1.14',page:16,cap:'Prednost prolaska ima zeleni automobil jer dolazi crvenom s desne strane.',
+   v:[{id:'g',kind:'car',col:'#3FA34D',lb:'a',n:'Zeleni automobil',r:'E_str'},{id:'r',kind:'car',col:'#D8342B',lb:'b',n:'Crveni automobil',r:'S_str'}],
+   steps:[['g'],['r']]},
+ s2:{fig:'Slika 1.14',page:16,cap:'Prednost prolaska ima plavi automobil jer skreće udesno.',
+   v:[{id:'p',kind:'van',col:'#1FA3B5',lb:'a',n:'Plavi automobil',r:'S_right'},{id:'l',kind:'car',col:'#A63FA8',lb:'b',n:'Ljubičasti automobil',r:'N_left'}],
+   steps:[['p'],['l']]},
+ s3:{fig:'Slika 1.14',page:16,cap:'Prednost ima automobil jer zadržava smjer kretanja.',
+   v:[{id:'a',kind:'car',col:'#2D4FA8',lb:'a',n:'Automobil',r:'E_str'},{id:'c',kind:'bike',col:'#E3A21A',lb:'b',n:'Biciklist',r:'W_left'}],
+   steps:[['a'],['c']]},
+ s4:{fig:'Slika 1.14',page:16,cap:'Prednost ima vozilo na tračnicama i posebna vozila s prednošću prolaska obilježena svjetlosnom i zvučnom signalizacijom.',tram:true,
+   v:[{id:'t',kind:'tram',col:'#2F6DB5',lb:'a',n:'Tramvaj',r:'T_str'},{id:'k',kind:'van',col:'#7D8B5A',lb:'b',n:'Kombi',r:'N_str'},{id:'c',kind:'bike',col:'#E3A21A',lb:'c',n:'Biciklist',r:'E_str'}],
+   steps:[['t'],['k'],['c']]},
+ s5:{fig:'Slika 1.18',page:16,cap:'Biciklist mora propustiti vozila na cesti s prednošću prolaska.',
+   v:[{id:'r',kind:'car',col:'#D8342B',lb:'',n:'Crveni automobil',r:'W_str',sign:'b6'},{id:'o',kind:'car',col:'#EE7D2B',lb:'',n:'Narančasti automobil',r:'E_str',sign:'b6'},{id:'c',kind:'bike',col:'#2D4FA8',lb:'',n:'Biciklist',r:'S_str',sign:'n3'}],
+   steps:[['r','o'],['c']]},
+ s6:{fig:'Slika 1.18',page:16,cap:'Crveni automobil mora propustiti bicikl i plavi automobil.',
+   v:[{id:'c',kind:'bike',col:'#2D4FA8',lb:'',n:'Biciklist',r:'W_str',sign:'b6'},{id:'p',kind:'car',col:'#5A9BE0',lb:'',n:'Plavi automobil',r:'E_str',sign:'b6'},{id:'r',kind:'car',col:'#D8342B',lb:'',n:'Crveni automobil',r:'S_str',sign:'n4'}],
+   steps:[['c','p'],['r']]},
+};
+function vehicleBody(v){
+  if(v.kind==='bike') return `<rect x="-2.5" y="-15" width="5" height="30" rx="2.5" fill="#222"/><rect x="-9" y="-6" width="18" height="3" rx="1.5" fill="#444"/><circle cx="0" cy="1" r="6.5" fill="${v.col}" stroke="#fff" stroke-width="1.5"/>`;
+  if(v.kind==='tram') return `<rect x="-12" y="-36" width="24" height="72" rx="5" fill="${v.col}" stroke="#14335c" stroke-width="1.5"/><rect x="-12" y="-6" width="24" height="5" fill="#fff"/><rect x="-9" y="-33" width="18" height="7" rx="2" fill="#CFE5FF"/><path d="M-4 10 L0 4 L4 10" stroke="#14335c" stroke-width="1.5" fill="none"/>`;
+  const h=v.kind==='van'?23:19;
+  return `<rect x="-11" y="${-h}" width="22" height="${2*h}" rx="6" fill="${v.col}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><rect x="-8" y="${-h+7}" width="16" height="7" rx="2" fill="#D6ECFF"/><rect x="-8" y="${h-9}" width="16" height="5" rx="2" fill="#D6ECFF" opacity=".8"/>`;
+}
+function sceneSVG(key,uid){
+  const sc=SCENES[key];
+  let s=`<svg class="scene" id="${uid}" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Raskrižje" style="overflow:hidden">`;
+  s+=`<defs>${sc.v.map(v=>`<marker id="${uid}m${v.id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${v.col}"/></marker>`).join('')}<clipPath id="${uid}clip"><rect width="320" height="320" rx="12"/></clipPath></defs><g clip-path="url(#${uid}clip)">`;
+  s+=`<rect width="320" height="320" fill="#C9CED4"/>`;
+  [[0,0],[210,0],[0,210],[210,210]].forEach(([x,y])=>s+=`<rect x="${x}" y="${y}" width="110" height="110" rx="10" fill="#80B064"/>`);
+  s+=`<rect x="0" y="120" width="320" height="80" fill="#5C646E"/><rect x="120" y="0" width="80" height="320" fill="#5C646E"/>`;
+  s+=`<path d="M0 160 H112 M208 160 H320 M160 0 V112 M160 208 V320" stroke="#fff" stroke-width="2.5" stroke-dasharray="12 9"/>`;
+  for(let i=0;i<8;i++){const p=124+i*10;
+    s+=`<rect x="${p}" y="204" width="5" height="16" fill="#F2F2F2"/><rect x="${p}" y="100" width="5" height="16" fill="#F2F2F2"/>`;
+    s+=`<rect x="204" y="${p}" width="16" height="5" fill="#F2F2F2"/><rect x="100" y="${p}" width="16" height="5" fill="#F2F2F2"/>`;}
+  if(sc.tram) s+=`<path d="M0 174 H320 M0 186 H320" stroke="#2B2F35" stroke-width="2.5"/>`;
+  sc.v.forEach(v=>{ if(v.sign){const side=v.r[0]; const [x,y]=SIGNPOS[side];
+    s+=`<rect x="${x+11}" y="${y+18}" width="2.5" height="14" fill="#666"/><svg x="${x}" y="${y}" width="24" height="24" viewBox="0 0 100 100">${SG[v.sign].svg.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`;}});
+  sc.v.forEach(v=>{s+=`<path d="${ROUTES[v.r].w}" fill="none" stroke="${v.col}" stroke-width="4.5" stroke-linecap="round" opacity=".9" marker-end="url(#${uid}m${v.id})" class="wp"/>`;});
+  sc.v.forEach(v=>{s+=`<path id="${uid}p${v.id}" d="${ROUTES[v.r].a}" fill="none" stroke="none"/>`;});
+  sc.v.forEach(v=>{s+=`<g id="${uid}v${v.id}"><g class="rot">${vehicleBody(v)}</g>${v.lb?`<g transform="translate(14 -14)"><circle r="8" fill="#fff" stroke="#222" stroke-width="1"/><text y="3.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="#222">${v.lb}</text></g>`:''}</g>`;});
+  return s+`</g></svg>`;
+}
+function placeV(root,uid,v,len){
+  const p=root.querySelector(`#${uid}p${v.id}`), g=root.querySelector(`#${uid}v${v.id}`);
+  if(!p||!g)return;
+  const tot=p.getTotalLength(); len=Math.min(len,tot);
+  const a=p.getPointAtLength(len), b=p.getPointAtLength(Math.min(len+1,tot));
+  const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+90;
+  g.setAttribute('transform',`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})`);
+  g.querySelector('.rot').setAttribute('transform',`rotate(${ang.toFixed(1)})`);
+}
+function initScene(key,uid){
+  const root=document.getElementById(uid); if(!root)return;
+  SCENES[key].v.forEach(v=>placeV(root,uid,v,0));
+}
+const ANIM={};
+function playScene(key,uid,btn){
+  const root=document.getElementById(uid); if(!root)return;
+  const sc=SCENES[key]; ANIM[uid]=(ANIM[uid]||0)+1; const token=ANIM[uid];
+  sc.v.forEach(v=>placeV(root,uid,v,0));
+  root.querySelectorAll('.wp').forEach(w=>w.style.opacity='.25');
+  if(btn){btn.disabled=true;btn.textContent='Vožnja…'}
+  const dur=window.matchMedia('(prefers-reduced-motion: reduce)').matches?700:1500;
+  let i=0;
+  const step=()=>{
+    if(ANIM[uid]!==token)return;
+    if(i>=sc.steps.length){ if(btn){btn.disabled=false;btn.textContent='Ponovi vožnju'} root.querySelectorAll('.wp').forEach(w=>w.style.opacity=''); setTimeout(()=>{if(ANIM[uid]===token)sc.v.forEach(v=>placeV(root,uid,v,0))},900); return;}
+    const ids=sc.steps[i]; const t0=performance.now();
+    const fr=t=>{ if(ANIM[uid]!==token)return;
+      let k=Math.min(1,(t-t0)/dur); const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      ids.forEach(id=>{const v=sc.v.find(x=>x.id===id); placeV(root,uid,v,e*330)});
+      if(k<1)requestAnimationFrame(fr); else {i++; setTimeout(step,250)} };
+    requestAnimationFrame(fr);
+  };
+  step();
+}
+
+/* ============ PITANJA ============ */
+const TF=['Točno','Netočno'];
+const tf=(q,ok,ex,page)=>({q,opts:TF,a:ok?0:1,ex,page,fixed:true,two:true});
+const mc=(q,opts,ex,page,extra={})=>Object.assign({q,opts,a:0,ex,page},extra); // a=0 → prvi je točan, miješa se
+
+const POOL={};
+POOL.pjesak=[
+ tf('Prometnica je svaka izgrađena površina kojom se odvija promet.',true,'Prometnica je svaka izgrađena površina kojom se odvija promet. Prometnice u cestovnom prometu nazivamo cestama.',10),
+ tf('Nogostup je prometna površina za kretanje vozila.',false,'Kolnik je za kretanje vozila, a nogostup za kretanje pješaka.',10),
+ mc('Tko su sudionici u prometu?',['Pješaci, vozači i putnici','Samo pješaci i vozači','Samo vozači motornih vozila'],'Sudionici u prometu su pješaci, vozači i putnici.',10),
+ mc('Tko je pješak?',['Osoba koja sudjeluje u prometu i ne upravlja vozilom niti se u njemu prevozi','Osoba koja se vozi u automobilu','Osoba koja vozi bicikl'],'Pješaci su osobe koje sudjeluju u prometu i ne upravljaju vozilom niti se u njemu prevoze.',10),
+ tf('Pješak smije hodati kolnikom ako uz kolnik nije izgrađen nogostup.',true,'Ako uz kolnik nije izgrađen nogostup, pješaci se smiju kretati i kolnikom.',10),
+ mc('Pješak hoda kolnikom. Kojom stranom kolnika mora hodati?',['Lijevom stranom, što bliže rubu kolnika','Desnom stranom, što bliže rubu kolnika','Sredinom kolnika'],'Pješak koji se kreće kolnikom mora se kretati lijevom stranom kolnika, što bliže rubu kolnika.',10),
+ mc('Koliko pješaka čini kolonu?',['Tri ili više','Dva ili više','Pet ili više'],'Kolona su tri ili više pješaka.',10),
+ tf('Kolona pješaka na kolniku kreće se desnom stranom kolnika.',true,'Ako se pješaci kreću kolnikom u koloni (tri ili više pješaka), obvezni su se kretati desnom stranom kolnika, također što bliže rubu kolničke trake.',10),
+ tf('Svijetla odjeća i reflektirajuće površine posebno su važne noću i kad je smanjena vidljivost (kiša, magla).',true,'Kako bi bili uočljiviji, pješaci trebaju svijetlu odjeću i reflektirajuće površine na odjeći, obući ili opremi. Posebno je to važno noću i u uvjetima smanjene vidljivosti.',10),
+ tf('Kad pješak ima prednost na pješačkom prijelazu, ne mora gledati lijevo i desno.',false,'Iako pješaci imaju prednost prolaska, nužno je da prije prelaska kolnika provjere situaciju na kolniku pogledom na obje strane prometnice.',11),
+ mc('Pješak smije prijeći kolnik izvan pješačkog prijelaza u naseljenom mjestu ako je najbliži prijelaz udaljen najmanje…',['50 metara','10 metara','100 metara'],'Iznimno, pješaci smiju prelaziti kolnik i gdje ne postoji obilježeni prijelaz ako je najbliži prijelaz udaljen najmanje 50 m u naseljenim mjestima, odnosno 100 m na nenaseljenom dijelu prometnice.',11),
+ mc('A na nenaseljenom dijelu prometnice najbliži prijelaz mora biti udaljen najmanje…',['100 metara','50 metara','20 metara'],'Najmanje 50 m u naseljenim mjestima, odnosno 100 m na nenaseljenom dijelu prometnice.',11),
+ tf('Za vožnju romobila, koturaljki i skateboarda vrijede ista pravila kretanja kao za pješake.',true,'Za vozače dječjih prijevoznih sredstava (koturaljke, romobili, skateboardi…) vrijede sva pravila kretanja kao i za pješake.',11),
+ tf('Vozač bicikla je također vozač.',true,'Vozači su osobe koje sudjeluju u prometu upravljajući motornim vozilima ili kao vozači bicikla.',11),
+ tf('Ako uz kolnik postoji biciklistička staza, biciklist može birati hoće li voziti stazom ili kolnikom.',false,'Ako su uz kolnik izgrađene biciklističke staze ili je na kolniku ucrtana biciklistička traka, biciklisti se moraju kretati isključivo po njima.',11),
+ mc('Biciklistička staza prelazi preko pješačkog prijelaza, ali na njemu nije ocrtana crvena traka. Što biciklist mora učiniti?',['Sići s bicikla i gurati ga preko prijelaza','Voziti polako preko prijelaza','Zazvoniti i voziti'],'Na mjestima gdje biciklističku stazu prekida pješački prijelaz ocrtava se crvena traka obrubljena bijelim pravokutnicima, kojom biciklisti smiju voziti. Ako takva staza nije ocrtana, biciklisti su dužni sići s bicikla i gurati ga preko pješačkog prijelaza.',11),
+ tf('Preko crvene trake obrubljene bijelim pravokutnicima biciklist smije voziti.',true,'Crvena traka obrubljena bijelim pravokutnicima označava prijelaz kojim biciklisti smiju voziti.',11),
+ mc('Nema biciklističke staze ni trake. Kako biciklist vozi?',['Desnom stranom kolnika, najviše 1 metar od desnog ruba trake','Lijevom stranom kolnika, kao pješak','Sredinom kolnika'],'Na prometnicama gdje ne postoje biciklističke staze ili trake biciklist vozi desnom stranom kolnika, udaljen najviše 1 metar od desnog ruba trake.',12),
+ tf('Grupa biciklista na kolniku vozi u koloni.',true,'Ako se kolnikom kreće grupa biciklista, dužni su voziti u koloni.',12),
+ mc('Kako vozač bicikla pokazuje namjeru skretanja?',['Visoko odručenom rukom u smjeru mijenjanja smjera','Zvoncem','Kimanjem glave'],'Vozači bicikla namjeru skretanja pokazuju visoko odručenom rukom u smjeru mijenjanja smjera.',12),
+ tf('Biciklist daje znak samo kad skreće, a kad pretječe ili obilazi prepreku ne mora.',false,'Biciklisti su obvezni dati znak namjere mijenjanja smjera prije skretanja, pretjecanja i obilaženja prepreke na prometnici.',12),
+ tf('Prije mijenjanja smjera biciklist mora provjeriti sigurnosno stanje na prometnici.',true,'Prije mijenjanja smjera skretanja, zbog svoje sigurnosti i sigurnosti ostalih sudionika u prometu, biciklisti moraju provjeriti sigurnosno stanje na prometnici.',12),
+ tf('Uvijek se možemo pouzdati u to da će automobil skrenuti kad mu svijetli pokazivač smjera.',false,'Moramo biti oprezni jer vozač ponekad može zaboraviti uključiti pokazivač smjera ili zaboraviti isključiti pokazivač te nastaviti kretanje ravno usprkos iskazanoj namjeri skretanja.',12),
+];
+
+POOL.znakoviStatic=[
+ mc('Na koje se tri skupine dijele prometni znakovi?',['Znakovi opasnosti, znakovi izričitih naredbi i znakovi obavijesti','Znakovi zabrane, znakovi brzine i znakovi gradova','Crveni, plavi i žuti znakovi'],'Postoje tri osnovne skupine prometnih znakova: znakovi opasnosti, znakovi izričitih naredbi i znakovi obavijesti.',13),
+ mc('Kako izgledaju znakovi opasnosti?',['Jednakostranični trokut bijele boje s crvenim rubom i crnim simbolom','Plavi krug s bijelim simbolom','Žuti pravokutnik s crnim slovima'],GROUPS.op.d,13,{art:SG.o2.svg}),
+ mc('Što rade znakovi opasnosti?',['Upozoravaju vozače na opasnosti na cesti','Najavljuju imena mjesta','Određuju brzinu'],GROUPS.op.d,13),
+ mc('Kako izgledaju znakovi zabrane?',['Krug s crvenim rubom, simbol na bijeloj podlozi','Plavi krug s bijelim simbolom','Trokut s crvenim rubom'],'Znakovi zabrane imaju crveni rub, a na bijeloj podlozi nacrtan je simbol zabrane.',14,{art:SG.n1.svg}),
+ mc('Kako izgledaju znakovi obveze?',['Uglavnom su plave boje, a simbol je bijele boje','Imaju crveni rub i bijelu podlogu','Žuti su i pravokutni'],'Znakovi obveze uglavnom su plave boje, a simbol je bijele boje.',14,{art:SG.n7.svg}),
+ mc('Što činiš ako ne poštuješ znak izričite naredbe?',['Prometni prekršaj','Ništa, to je samo savjet','Moraš ponovno polagati ispit'],'Ako sudionik u prometu ne poštuje znak izričite naredbe, čini prometni prekršaj.',14),
+ mc('Kakvi su uglavnom znakovi obavijesti?',['Pravokutni, prevladavaju plava i bijela boja','Okrugli s crvenim rubom','Trokutasti s crvenim rubom'],GROUPS.ob.d,14,{art:SG.b7.svg}),
+ mc('Gdje se postavljaju prometni znakovi?',['Na stupove s desne strane prometnice ili na nosače iznad prometnice','Samo na lijevu stranu ceste','Na kolnik'],'Prometni znakovi postavljaju se na stupove s desne strane prometnice ili na nosače iznad prometnice. Površina im se izrađuje od materijala koji imaju reflektirajuća svojstva.',13),
+ mc('Što čini prometnu signalizaciju?',['Tehnička sredstva za upravljanje prometom i znakovi koje daju ovlaštene osobe','Samo semafori','Samo prometni znakovi'],'Prometnu signalizaciju sačinjavaju različita tehnička sredstva za upravljanje prometom i znakovi koje daju ovlaštene osobe, najčešće prometni policajci.',12),
+ mc('Što od navedenog NIJE tehničko sredstvo za upravljanje prometom?',['Znakovi koje daje prometni policajac','Oznake ucrtane na kolniku','Zvučna signalizacija','Prometna oprema cesta'],'Tehnička sredstva su prometni znakovi, oznake ucrtane na kolniku, svjetlosna signalizacija, zvučna signalizacija, prometna oprema cesta te signalizacija i oprema za usporavanje prometa. Znakovi policajca su znakovi ovlaštenih osoba.',12),
+ mc('Uspornici na cesti (sl. 1.10) su…',['Oprema za usporavanje prometa','Znakovi opasnosti','Pješački prijelaz'],'Slika 1.10 prikazuje opremu za usporavanje prometa – uspornike.',12),
+ mc('Kakvi moraju biti promjenjivi (svjetleći) prometni znakovi?',['Ne smiju se razlikovati od prometnih znakova stalnog značenja','Moraju biti drukčiji od običnih znakova','Smiju imati bilo koji oblik'],'Kad su prometni znakovi izvedeni kao promjenjivi, u obliku znakova ne smiju se razlikovati od prometnih znakova stalnog značenja.',19),
+ mc('Osim prometnih policajaca, promet mogu regulirati i…',['Pripadnici prometnih jedinica mladeži i djelatnici prometnog redarstva','Svi odrasli pješaci','Vozači autobusa'],'Osim prometnih policajaca promet mogu regulirati i pripadnici prometnih jedinica mladeži i djelatnici prometnog redarstva.',12),
+];
+const baseName=n=>n.toLowerCase().replace(/obilježeni?/,'obilježen');
+function signGroupQ(s){
+  const keys=['op','na','ob'];
+  return {q:'U koju skupinu pripada ovaj znak?',art:s.svg,opts:keys.map(k=>GROUPS[k].n),a:keys.indexOf(s.g),fixed:true,
+    ex:`„${s.n}“ je u skupini ${GROUPS[s.g].n} (${GROUPS[s.g].fig}).`+((s.id==='n3'||s.id==='n4'||s.id==='b6'||s.id==='b8')?' Pazi: oblik ovog znaka je iznimka, zato ga zapamti posebno.':''),page:GROUPS[s.g].page};
+}
+function signNameQ(s){
+  const same=shuffle(SIGNS.filter(x=>x.id!==s.id&&x.g===s.g&&baseName(x.n)!==baseName(s.n)));
+  const other=shuffle(SIGNS.filter(x=>x.g!==s.g&&baseName(x.n)!==baseName(s.n)));
+  const wrong=[same[0],same[1],other[0]].map(x=>x.n);
+  return {q:'Kako se zove ovaj znak?',art:s.svg,opts:[s.n,...wrong],a:0,ex:`To je znak „${s.n}“ (${GROUPS[s.g].n}).`,page:GROUPS[s.g].page};
+}
+
+const lightArt=(st)=>`<div class="fit" style="width:${st.arrow?150:96}px">${lightSVG(st)}</div>`;
+POOL.semafor=[
+ mc('Što znači crveno svjetlo za vozače?',['Zabranjen je prolaz raskrižjem','Pripremi se za kretanje','Smiješ nesmetano proći'],'Kad je vozačima na semaforu uključeno crveno svjetlo, zabranjen im je prolaz raskrižjem.',17,{art:lightArt({r:1})}),
+ mc('Svijetle crveno i žuto istodobno. Što to znači vozačima?',['Pripremite se za kretanje','Smijete proći raskrižjem','Morate se odmah zaustaviti jer slijedi crveno'],'Nakon crvenog svjetla uključuje se istodobno s crvenim i žuto svjetlo. To je znak vozačima da se pripreme za kretanje.',17,{art:lightArt({r:1,y:1})}),
+ mc('Svijetli zeleno. Što vozači smiju?',['Nesmetano proći raskrižjem','Samo skrenuti desno','Ništa, moraju čekati'],'Kad se isključe crveno i žuto, a uključi zeleno svjetlo, vozači smiju nesmetano proći raskrižjem.',17,{art:lightArt({g:1})}),
+ mc('Nakon zelenog uključilo se zasebno žuto svjetlo. Što vrijedi?',['Vozila koja se mogu sigurno zaustaviti ne smiju proći raskrižjem','Svi moraju ubrzati i proći','Žuto znači isto što i zeleno'],'Nakon zelenog svjetla uključuje se zasebno žuto svjetlo. Vozila koja se nalaze na takvoj udaljenosti od prometnog svjetla da se mogu na siguran način zaustaviti, ne smiju proći raskrižjem.',17,{art:lightArt({y:1})}),
+ mc('Koji je točan redoslijed svjetala na semaforu za vozače?',['Crveno → crveno i žuto → zeleno → žuto','Crveno → zeleno → žuto → crveno i žuto','Zeleno → crveno → žuto'],'Crveno, zatim istodobno crveno i žuto, zatim zeleno, a nakon zelenog zasebno žuto (sl. 1.20).',17),
+ mc('Uz crveno svijetli i dopunsko zeleno svjetlo sa strelicom. Što smiješ?',['Kretati se u smjeru strelice, ali tek kad propustiš pješake i vozila koja mogu naići','Kretati se u bilo kojem smjeru','Ništa, crveno je važnije'],'Dopunsko zeleno svjetlo s ucrtanom strelicom pokazuje kojim se smjerom smiju kretati vozila, ali tek kad propuste pješake koji prelaze pješački prijelaz i vozila koja mogu naići.',17,{art:lightArt({r:1,arrow:'on'})}),
+ mc('Koliko svjetala ima semafor za vozače, a koliko za pješake?',['Tri za vozače i dva za pješake','Dva za vozače i tri za pješake','Tri za vozače i tri za pješake'],'Semafori imaju dvije skupine svjetala, tri svjetla za vozače i dva za pješake (sl. 1.19).',16),
+ mc('Pješaku svijetli zeleno svjetlo. Što to znači?',['Slobodan prolazak za pješake','Zabrana prolaska','Pripremi se'],'Zeleno svjetlo označava slobodan prolazak pješacima.',17,{art:`<div class="fit" style="width:70px">${pedSVG({g:1})}</div>`}),
+ mc('Pješaku svijetli crveno svjetlo. Što to znači?',['Zabrana prolaska','Slobodan prolazak','Smiješ trčati'],'Crvenim svjetlom signalizira se zabrana prolaska raskrižjem.',17,{art:`<div class="fit" style="width:70px">${pedSVG({r:1})}</div>`}),
+ tf('Pješaci moraju poštovati svjetlosne znakove na dijelu semafora koji je namijenjen pješacima.',true,'Pješaci, jednako kao i vozači, moraju poštovati svjetlosne znakove na dijelu semafora koji su namijenjeni pješacima.',17),
+ mc('Na semaforu trepće žuto svjetlo. Što to obično znači?',['Promet na raskrižju regulira ovlaštena osoba','Semafor je ugašen pa nitko nema prednost','Svi moraju stati'],'U slučajevima kad promet na raskrižju regulira ovlaštena osoba, na semaforima je u pravilu uključeno žuto treptavo svjetlo.',17,{art:lightArt({y:1,blink:1})}),
+ mc('Semafor pokazuje zeleno, a policajac ti daje znak da staneš. Koga slušaš?',['Policajca','Semafor','Onoga tko je bliže'],'Znakovi ovlaštenih osoba imaju veću važnost od prometnih znakova i semafora, što znači da ih se sudionici u prometu moraju bezuvjetno pridržavati.',17,{art:lightArt({g:1})}),
+ mc('Kada prometom na raskrižju upravljaju ovlaštene osobe?',['U slučaju kvara svjetlosne signalizacije ili povećanog broja vozila','Samo noću','Samo kad pada kiša'],'U slučaju kvara svjetlosne signalizacije ili povećanog broja vozila na prometnicama, prometom na raskrižju upravljaju ovlaštene osobe, najčešće prometni policajci.',17),
+];
+
+const sceneQ=(key,q,optIds,correct,ex,extra={})=>{
+  const sc=SCENES[key];
+  const opts=optIds.map(id=>sc.v.find(v=>v.id===id));
+  return Object.assign({scene:key,q,opts:opts.map(v=>v.n+(v.lb?` (${v.lb})`:'')),sw:opts.map(v=>v.col),a:optIds.indexOf(correct),ex:ex||sc.cap,page:sc.page,fig:sc.fig},extra);
+};
+POOL.raskrizjeScene=[
+ sceneQ('s1','Raskrižje nema nikakve signalizacije. Tko prvi prolazi?',['g','r'],'g','Prednost prolaska ima zeleni automobil jer dolazi crvenom s desne strane. Vozači su dužni propustiti vozila koja im dolaze s desne strane.'),
+ sceneQ('s2','Oba vozila žele skrenuti u istu prometnu traku. Tko ima prednost?',['p','l'],'p','Prednost prolaska ima plavi automobil jer skreće udesno. Kad dva vozila žele skrenuti u istu prometnu traku, prednost ima vozilo koje skreće desno i pritom radi manji luk.'),
+ sceneQ('s3','Automobil vozi ravno, a biciklist skreće lijevo. Tko ima prednost?',['a','c'],'a','Prednost ima automobil jer zadržava smjer kretanja. Kad jedno vozilo vozi ravno, a drugo skreće lijevo, prednost ima vozilo koje zadržava smjer kretanja.'),
+ sceneQ('s4','Tko prvi prolazi ovim raskrižjem?',['t','k','c'],'t','Za vozila na tračnicama ne vrijede pravila desne strane: na raskrižjima cesta jednake važnosti prednost prolaska uvijek ima vozilo na tračnicama.'),
+ sceneQ('s5','Tko mora propustiti ostale?',['c','r','o'],'c','Biciklist mora propustiti vozila na cesti s prednošću prolaska. On ima znak „Nailazak na cestu s prednošću prolaska“ pa mora usporiti i nastaviti vožnju tek kad utvrdi da na raskrižju nema drugih vozila.'),
+ sceneQ('s6','Tko mora propustiti ostale?',['r','c','p'],'r','Crveni automobil mora propustiti bicikl i plavi automobil jer ima znak STOP koji propisuje da se vozač obvezno mora zaustaviti prije prolaska kroz raskrižje.'),
+];
+POOL.raskrizjeExtra=[
+ Object.assign(sceneQ('s1','Koje pravilo odlučuje na ovom raskrižju?',['g','r'],'g'),{opts:['Propuštanje vozila s desne strane','Prednost ima vozilo koje skreće desno','Prednost ima vozilo na tračnicama'],sw:null,a:0,ex:'Na raskrižju cesta jednake važnosti vozači su dužni propustiti vozila koja im dolaze s desne strane.'}),
+ Object.assign(sceneQ('s2','Zašto plavi automobil ima prednost?',['p','l'],'p'),{opts:['Skreće desno i pritom radi manji luk','Dolazi s lijeve strane','Veći je od ljubičastog'],sw:null,a:0,ex:'Ako dva vozila žele skrenuti u istu prometnu traku, prednost prolaska ima vozilo koje skreće desno i pritom radi manji luk.'}),
+ Object.assign(sceneQ('s3','Zašto automobil ima prednost pred biciklistom?',['a','c'],'a'),{opts:['Zadržava smjer kretanja (vozi ravno)','Brži je','Biciklisti nikad nemaju prednost'],sw:null,a:0,ex:'Kad jedno vozilo zadržava pravac kretanja, a drugo skreće lijevo, prednost ima vozilo koje zadržava smjer kretanja.'}),
+ Object.assign(sceneQ('s5','Koji znak ima biciklist?',['c'],'c'),{opts:[SG.n3.n,SG.n4.n,SG.b6.n],optArt:[SG.n3.svg,SG.n4.svg,SG.b6.svg],sw:null,a:0,ex:'Biciklist ima znak „Nailazak na cestu s prednošću prolaska“ (sl. 1.16): mora usporiti i nastaviti vožnju tek kad utvrdi da na raskrižju nema drugih vozila.'}),
+ Object.assign(sceneQ('s6','Što znak STOP propisuje crvenom automobilu?',['r'],'r'),{opts:['Mora se obvezno zaustaviti prije prolaska kroz raskrižje','Mora samo usporiti','Ima prednost prolaska'],sw:null,a:0,ex:'Znak „Obvezno zaustavljanje – STOP“ (sl. 1.17) propisuje da se vozači obvezno moraju zaustaviti prije prolaska kroz raskrižje.'}),
+ mc('Što su raskrižja?',['Mjesta na kojima se križaju dvije ili više prometnica','Mjesta gdje pješaci prelaze cestu','Ceste s jednosmjernim prometom'],'Raskrižja su mjesta na kojima se križaju dvije ili više prometnica.',15),
+ mc('Čime je regulirana prednost prolaska na raskrižjima?',['Prometnim pravilima, prometnim znakovima, svjetlosnim znakovima semafora i znakovima ovlaštenih osoba','Samo semaforima','Samo prometnim znakovima'],'Prednost prolaska na raskrižjima regulirana je prometnim pravilima, prometnim znakovima, svjetlosnim znakovima semafora i znakovima koje daju ovlaštene osobe.',15),
+ mc('Na raskrižju nema nikakve signalizacije. Prema čemu postupaš?',['Prema prometnim pravilima za raskrižja cesta jednake važnosti','Tko prvi stigne, prvi prolazi','Prolazi veće vozilo'],'Ako na raskrižju ne postoji nikakav oblik signalizacije, sudionici postupaju prema prometnim pravilima koja vrijede za raskrižja cesta jednake važnosti.',15),
+ mc('Vozač ima s desne strane ovaj znak. Što to znači?',['Prvi prolazi raskrižjem','Mora se zaustaviti','Mora usporiti i propustiti druge'],'Vozači vozila kojima je s desne strane znak prednosti prolaska (sl. 1.15) prvi prolaze raskrižje.',15,{art:SG.b6.svg}),
+ mc('Vozač ima s desne strane ovaj znak. Što mora učiniti?',['Usporiti i nastaviti tek kad utvrdi da na raskrižju nema drugih vozila','Prvi proći raskrižjem','Ništa posebno'],'Vozači kojima je s desne strane znak prikazan na slici 1.16 dužni su usporiti i nastaviti vožnju tek kad utvrde da na raskrižju nema drugih vozila.',15,{art:SG.n3.svg}),
+ mc('Koliko prometnih znakova određuje prednost prolaska na raskrižju?',['Tri','Dva','Pet'],'Prednost prolaska određena je s tri prometna znaka: „Cesta s prednošću prolaska“, „Nailazak na cestu s prednošću prolaska“ i „Obvezno zaustavljanje – STOP“.',15),
+ mc('Hitna pomoć s uključenim svjetlosnim i zvučnim znakovima dolazi na raskrižje cesta jednake važnosti. Tko ima prednost?',['Hitna pomoć, uvijek','Vozilo koje dolazi s desne strane','Vozilo koje vozi ravno'],'Vozila hitne pomoći, civilne i vojne policije, vatrogasne službe i civilne zaštite, kad posebnim uređajima daju svjetlosne ili zvučne znakove, na raskrižju cesta jednake važnosti i na raskrižju reguliranom prometnim znakovima uvijek imaju prednost prolaska.',18),
+ tf('Na raskrižjima sa semaforima i ovlaštenim osobama i vozila hitnih službi dužna su se pridržavati pravila prolaska kao i svi drugi.',true,'Na raskrižjima sa semaforima i ovlaštenim osobama dužni su se pridržavati pravila prolaska jednako kao i svi drugi sudionici u prometu.',18),
+ mc('U kojem smjeru se odvija promet u kružnom toku?',['Jednosmjerno, suprotno smjeru kazaljke na satu','U smjeru kazaljke na satu','U oba smjera'],'Promet se u kružnom toku odvija jednosmjerno, suprotno smjeru kretanja kazaljke na satu.',19,{tag:'Dodatni sadržaj'}),
+ mc('Izlaziš iz kružnog toka. Što vrijedi?',['Uvijek skrećeš udesno i signaliziraš namjeru izlaska','Skrećeš lijevo bez znaka','Ne moraš davati znak'],'Prilikom izlaska s kružnog toka vozači skreću uvijek udesno i dužni su signalizirati namjeru skretanja, odnosno izlaska iz kružnog toka.',19,{tag:'Dodatni sadržaj'}),
+ tf('Prilikom uključivanja u kružni tok vozači ne moraju davati znak za namjeru skretanja.',true,'Prilikom uključivanja u kružni tok vozači ne moraju davati znakove za namjeru skretanja s obzirom da je smjer kretanja jasan.',19,{tag:'Dodatni sadržaj'}),
+];
+POOL.raskrizjeExtra.slice(-3).forEach(q=>q.tag='Dodatni sadržaj');
+
+POOL.policajacStatic=[
+ mc('Što ima veću važnost: znakovi ovlaštenih osoba ili semafor i prometni znakovi?',['Znakovi ovlaštenih osoba','Semafor','Prometni znakovi'],'Znakovi ovlaštenih osoba imaju veću važnost od prometnih znakova i semafora, što znači da ih se sudionici u prometu moraju bezuvjetno pridržavati.',17),
+ mc('Kako prometni policajac daje znakove?',['Položajem tijela i ruku, a po potrebi i zvučnim signalima (zviždaljkom)','Samo zviždaljkom','Samo svjetiljkom'],'Svi sudionici u prometu dužni su poštovati znakove koje im ovlaštene osobe daju položajem tijela i ruku, i po potrebi zvučnim signalima (zviždaljkom).',17),
+ mc('Tko najčešće upravlja prometom na raskrižju kad semafor ne radi?',['Prometni policajci','Vozači autobusa','Pješaci'],'U slučaju kvara svjetlosne signalizacije ili povećanog broja vozila, prometom na raskrižju upravljaju ovlaštene osobe, najčešće prometni policajci.',17),
+ mc('Dok policajac regulira promet, kakvo svjetlo je u pravilu uključeno na semaforu?',['Žuto treptavo','Crveno','Zeleno'],'U slučajevima kad promet na raskrižju regulira ovlaštena osoba, na semaforima je u pravilu uključeno žuto treptavo svjetlo.',17),
+];
+function copQs(){
+  const out=[];
+  GESTURES.forEach((g,i)=>{
+    const others=shuffle(GESTURES.filter((_,j)=>j!==i)).slice(0,2).map(x=>x.short);
+    out.push({q:`Policajac: ${g.pos.charAt(0).toLowerCase()+g.pos.slice(1)} Što to znači?`,cop:i,opts:[g.short,...others],a:0,ex:g.mean,page:18});
+  });
+  [0,2,3,4].forEach(i=>{
+    const g=GESTURES[i]; const others=shuffle(GESTURES.filter((_,j)=>j!==i&&!(i<2&&j<2))).slice(0,2).map(x=>x.pos);
+    out.push({q:`Kojim znakom policajac poručuje: „${g.short}“`,opts:[g.pos,...others],a:0,ex:`${g.pos} – ${g.mean}`,page:18,cop:i,copAfter:true});
+  });
+  return out;
+}
+
+/* ============ 15 pitanja s kraja lekcije (str. 19) ============ */
+const ms=ids=>`<div class="minisigns">${ids.map(id=>`<figure>${SG[id].svg}<figcaption>${SG[id].n}</figcaption></figure>`).join('')}</div>`;
+const BOOKQ=[
+ {q:'Tko je pješak?',a:'<p>Pješaci su osobe koje sudjeluju u prometu i ne upravljaju vozilom niti se u njemu prevoze.</p>',p:10},
+ {q:'Što čini prometnu signalizaciju?',a:'<p>Prometnu signalizaciju sačinjavaju <b>tehnička sredstva za upravljanje prometom</b> i <b>znakovi koje daju ovlaštene osobe</b>, najčešće prometni policajci.</p><p>Tehnička sredstva su: prometni znakovi, oznake ucrtane na kolniku, svjetlosna signalizacija, zvučna signalizacija, prometna oprema cesta te signalizacija i oprema za usporavanje prometa.</p>',p:12},
+ {q:'Opiši kako se pravilno kreću pješaci u prometu.',a:'<ul class="rules"><li>Kreću se nogostupom.</li><li>Ako nema nogostupa, smiju kolnikom: lijevom stranom, što bliže rubu kolnika.</li><li>Kolona (tri ili više pješaka) ide desnom stranom kolnika, što bliže rubu kolničke trake.</li><li>Kolnik prelaze na obilježenim pješačkim prijelazima, a prije prelaska pogledaju na obje strane.</li><li>Nose svijetlu odjeću i reflektirajuće površine, posebno noću i kad je smanjena vidljivost.</li></ul>',p:'10–11'},
+ {q:'Opiši što je staza za bicikliste.',a:'<p>U naseljenim mjestima uz kolnik i nogostup grade se staze za bicikliste kako bi se povećala sigurnost kretanja biciklista. Ako su uz kolnik izgrađene biciklističke staze ili je na kolniku ucrtana biciklistička traka, biciklisti se moraju kretati isključivo po njima.</p>'+ms(['n7']),p:'10–11'},
+ {q:'Što je prometnica?',a:'<p>Prometnica je svaka izgrađena površina kojom se odvija promet. Prometnice u cestovnom prometu nazivamo cestama.</p>',p:10},
+ {q:'Kako se dijele prometni znakovi?',a:'<p>Na tri skupine: <b>znakove opasnosti</b>, <b>znakove izričitih naredbi</b> i <b>znakove obavijesti</b>.</p>'+ms(['o2','n4','b3']),p:13},
+ {q:'Opiši izgled i namjenu znakova opasnosti.',a:`<p>${GROUPS.op.d}</p>`+ms(['o4','o9']),p:13},
+ {q:'Nabroji nekoliko znakova zabrane za vozače bicikla.',a:'<p>Znakovi zabrane imaju crveni rub i simbol na bijeloj podlozi. Na primjer:</p>'+ms(['n1','n5','n6','n9']),p:14},
+ {q:'Nabroji nekoliko znakova kojih se trebaju pridržavati pješaci.',a:ms(['n8','n10','b4']),p:'14–15'},
+ {q:'Gdje pješaci prelaze prometnicu?',a:'<p>Na obilježenim pješačkim prijelazima. Iznimno smiju prijeći i gdje nema obilježenog prijelaza, ako je najbliži prijelaz udaljen najmanje 50 m u naseljenim mjestima, odnosno 100 m na nenaseljenom dijelu prometnice.</p>',p:11},
+ {q:'Kako vozač bicikla prelazi prometnicu na obilježenom pješačkom prijelazu?',a:'<p>Ako je preko prijelaza ocrtana crvena traka obrubljena bijelim pravokutnicima, smije njome voziti. Ako takva traka nije ocrtana, dužan je sići s bicikla i gurati ga preko pješačkog prijelaza.</p>',p:11},
+ {q:'Kako vozač bicikla daje znak za promjenu smjera kretanja?',a:'<p>Visoko odručenom rukom u smjeru mijenjanja smjera. Prije toga mora provjeriti sigurnosno stanje na prometnici.</p>',p:12},
+ {q:'Čime je reguliran prolazak raskrižjem cesta jednake važnosti?',a:'<p>Prometnim pravilima:</p><ul class="rules"><li>propuštaju se vozila koja dolaze s desne strane;</li><li>ako dva vozila skreću u istu prometnu traku, prednost ima ono koje skreće desno i radi manji luk;</li><li>ako jedno vozi ravno, a drugo skreće lijevo, prednost ima ono koje zadržava smjer kretanja;</li><li>vozilo na tračnicama uvijek ima prednost.</li></ul>',p:15},
+ {q:'Koja vozila imaju prednost prolaska u odnosu na ostale sudionike?',a:'<p>Vozila na tračnicama (na raskrižjima cesta jednake važnosti) te vozila službe hitne pomoći, civilne i vojne policije, vatrogasne službe i civilne zaštite kad posebnim uređajima daju svjetlosne ili zvučne znakove. Na raskrižjima sa semaforima i ovlaštenim osobama i ona se moraju pridržavati pravila prolaska.</p>',p:'15, 18'},
+ {q:'Navedi prometna pravila koja određuju prednost prolaska raskrižjem.',a:'<ul class="rules"><li>Propuštanje vozila s desne strane.</li><li>Kod skretanja u istu traku prednost ima vozilo koje skreće desno (manji luk).</li><li>Vozilo koje zadržava smjer ima prednost pred vozilom koje skreće lijevo.</li><li>Vozilo na tračnicama uvijek ima prednost.</li></ul><p>Na raskrižjima sa znakovima, semaforima ili policajcem vrijedi ono što oni određuju, a znakovi ovlaštenih osoba imaju najveću važnost.</p>',p:'15–17'},
+];
+
+/* ============ STANJE I POMOĆNE ============ */
+const MODS=[
+ {id:'pjesak',t:'Pješaci i biciklisti',sub:'Kako se kreću pješaci i vozači bicikla · str. 10–12',ic:()=>SG.n8.svg},
+ {id:'znakovi',t:'Prometni znakovi',sub:'Tri skupine, 29 znakova · str. 12–15',ic:()=>SG.o2.svg},
+ {id:'semafor',t:'Semafor',sub:'Svjetla za vozače i pješake · str. 16–17',ic:()=>`<div class="fit" style="width:30px">${lightSVG({g:1})}</div>`},
+ {id:'raskrizje',t:'Raskrižje',sub:'Tko prvi prolazi? · str. 15–19',ic:()=>SG.o4.svg},
+ {id:'policajac',t:'Prometni policajac',sub:'Pet znakova policajca · str. 17–18',ic:()=>`<div class="fit" style="width:44px;background:var(--paper);border-radius:8px">${COPSVG[0]}</div>`},
+];
+const state={stars:{},view:'home'};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const $=s=>document.querySelector(s);
+const STAR=(on)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.3l6.6-.8z" style="fill:${on?'var(--mark)':'var(--line)'}" stroke="${on?'#B98E00':'none'}" stroke-width="1"/></svg>`;
+const starsHTML=n=>[0,1,2].map(i=>STAR(i<n)).join('');
+function starsFor(p){return p>=.9?3:p>=.7?2:p>=.5?1:0}
+
+function header(title,sub,back){
+  $('#hdr').innerHTML=`${back?`<div class="topbar"><button class="back" id="backBtn">← ${back}</button></div>`:''}
+   <div class="eyebrow">${sub}</div><h1>${title}</h1>`;
+  if(back){$('#backBtn').onclick=()=>state.backFn()}
+}
+function go(fn){window.scrollTo(0,0);fn()}
+
+/* ============ POČETNA ============ */
+function home(){
+  state.view='home';
+  header('Prometna <span>škola</span>','Tehnička kultura · 5. razred · Cestovni promet');
+  const v=$('#view');
+  v.innerHTML=`
+   <p class="lead">Pet cjelina iz udžbenika. U svakoj prvo <b>Nauči</b>, pa <b>Vježbaj</b>. Za tri zvjezdice treba barem 9 od 10 točnih odgovora.</p>
+   <div class="grid">${MODS.map(m=>`<button class="tile" data-m="${m.id}"><div class="ic">${m.ic()}</div><div><h3>${m.t}</h3><small>${m.sub}</small><div class="stars" aria-label="${state.stars[m.id]||0} od 3 zvjezdice">${starsHTML(state.stars[m.id]||0)}</div></div></button>`).join('')}
+    <button class="tile exam" data-m="ispit"><div class="ic">${SG.n4.svg}</div><div><h3>Završni ispit</h3><small>15 pitanja iz udžbenika i mini ispit od 20 pitanja iz svih cjelina</small><div class="stars">${starsHTML(state.stars.ispit||0)}</div></div></button>
+   </div>
+   <section class="card">
+    <h2>Biciklistički ispit</h2>
+    <ul class="rules">
+     <li>Djeca mlađa od 14 godina moraju položiti biciklistički vozački ispit da bi smjela upravljati biciklom po javnoj prometnici bez pratnje.</li>
+     <li>Priprema ima dva dijela: u prvom (osam sati) uče se prometni znakovi. Završni, šesnaesti sat je ispit.</li>
+     <li>Ispit ima dva dijela: pisanu provjeru znanja na računalima i vožnju bicikla na poligonu.</li>
+     <li>Na praktični dio može se samo ako je položena teorija. Tko ne prođe praktični dio, prijavljuje se ponovno u prvom sljedećem terminu.</li>
+     <li>Ispit provode zaposlenik HAK-a ili autokluba i policijski službenik, uz učitelja.</li>
+     <li>Dva ispitna ciklusa: proljetni (svibanj i lipanj) i jesenski (rujan i listopad).</li>
+    </ul>
+    <div class="src">Udžbenik, str. 8</div>
+   </section>`;
+  v.querySelectorAll('.tile').forEach(b=>b.onclick=()=>go(()=>b.dataset.m==='ispit'?exam():mod(b.dataset.m,'learn')));
+}
+
+/* ============ MODUL ============ */
+function mod(id,tab){
+  const m=MODS.find(x=>x.id===id); state.backFn=()=>go(home);
+  header(m.t,m.sub,'Svi moduli');
+  const v=$('#view');
+  v.innerHTML=`<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab==='learn'}" id="tL">Nauči</button><button class="tab" role="tab" aria-selected="${tab==='prac'}" id="tP">Vježbaj</button></div><div id="mbody" style="display:flex;flex-direction:column;gap:16px"></div>`;
+  $('#tL').onclick=()=>mod(id,'learn'); $('#tP').onclick=()=>mod(id,'prac');
+  const body=$('#mbody');
+  if(tab==='learn'){ LEARN[id](body); body.insertAdjacentHTML('beforeend',`<button class="btn yellow" id="toPrac">Idemo vježbati →</button>`); $('#toPrac').onclick=()=>go(()=>mod(id,'prac')); }
+  else practiceStart(id,body);
+}
+
+const LEARN={
+ pjesak(b){
+  b.innerHTML=`
+  <section class="card"><h2>Ceste i sudionici</h2>
+   <p><span class="term">Prometnica</span> je svaka izgrađena površina kojom se odvija promet. Prometnice u cestovnom prometu nazivamo <span class="term">cestama</span>.</p>
+   <p>Na cesti postoje dvije osnovne prometne površine: <span class="term">kolnik</span> za kretanje vozila i <span class="term">nogostup</span> za kretanje pješaka. U naseljenim mjestima često se grade i <span class="term">staze za pješake</span> i <span class="term">staze za bicikliste</span> kako bi se povećala sigurnost njihova kretanja.</p>
+   <p>Pravila ponašanja propisana su u <b>Zakonu o sigurnosti prometa na cestama</b>. Sudionici u prometu su <span class="term">pješaci, vozači i putnici</span>.</p>
+   <div class="src">Udžbenik, str. 10</div></section>
+  <section class="card"><h2>Pješaci</h2>
+   <p class="note"><b>Pješaci</b> su osobe koje sudjeluju u prometu i ne upravljaju vozilom niti se u njemu prevoze.</p>
+   <ul class="rules">
+    <li>Moraju se kretati nogostupom, dijelom cestovne površine namijenjenim isključivo za kretanje pješaka.</li>
+    <li>Ako uz kolnik nije izgrađen nogostup, smiju se kretati i kolnikom: <b>lijevom stranom</b> kolnika, što bliže rubu kolnika.</li>
+    <li>U <b>koloni</b> (tri ili više pješaka) kreću se <b>desnom stranom</b> kolnika, također što bliže rubu kolničke trake.</li>
+    <li>Kolnik prelaze na <b>obilježenim pješačkim prijelazima</b>. Iako imaju prednost, prije prelaska pogledaju na obje strane prometnice.</li>
+    <li>Iznimno smiju prijeći i gdje nema prijelaza, ako je najbliži prijelaz udaljen najmanje <b>50 m</b> u naseljenom mjestu, odnosno <b>100 m</b> na nenaseljenom dijelu prometnice.</li>
+    <li>Svijetla odjeća i reflektirajuće površine na odjeći, obući ili opremi (torba, kapa…) posebno su važne noću i kad je smanjena vidljivost (noć, kiša, magla).</li>
+    <li>Za vozače dječjih prijevoznih sredstava (koturaljke, romobili, skateboardi…) vrijede sva pravila kretanja kao i za pješake.</li>
+   </ul><div class="src">Udžbenik, str. 10–11</div></section>
+  <section class="card"><h2>Vozači i biciklisti</h2>
+   <p class="note"><b>Vozači</b> su osobe koje sudjeluju u prometu upravljajući motornim vozilima ili kao vozači bicikla.</p>
+   <ul class="rules">
+    <li>Ako postoji <b>biciklistička staza</b> ili je na kolniku ucrtana <b>biciklistička traka</b>, biciklisti se moraju kretati isključivo po njima.</li>
+    <li>Gdje stazu prekida pješački prijelaz, ocrtava se <b>crvena traka obrubljena bijelim pravokutnicima</b> kojom biciklisti smiju voziti. Ako takva traka nije ocrtana, biciklist mora <b>sići s bicikla i gurati ga</b> preko prijelaza.</li>
+    <li>Gdje nema staze ni trake, biciklist vozi <b>desnom stranom kolnika</b>, udaljen najviše <b>1 metar</b> od desnog ruba trake.</li>
+    <li>Grupa biciklista na kolniku vozi <b>u koloni</b>.</li>
+    <li>Prije skretanja, pretjecanja i obilaženja prepreke biciklist daje <b>znak namjere mijenjanja smjera</b>: <b>visoko odručenom rukom</b> u smjeru mijenjanja smjera. Motorna vozila za to imaju svjetlosne pokazivače smjera (žmigavce).</li>
+    <li>Prije mijenjanja smjera biciklist mora provjeriti sigurnosno stanje na prometnici.</li>
+    <li>Oprez: vozač može zaboraviti uključiti pokazivač smjera ili ga zaboraviti isključiti i nastaviti ravno usprkos iskazanoj namjeri skretanja.</li>
+   </ul><div class="src">Udžbenik, str. 11–12</div></section>`;
+ },
+ znakovi(b){
+  const grid=g=>`<div class="signs">${SIGNS.filter(s=>s.g===g).map(s=>`<div class="sign">${s.svg}<span>${s.n}</span></div>`).join('')}</div>`;
+  b.innerHTML=`
+  <section class="card"><h2>Prometna signalizacija</h2>
+   <p><span class="term">Prometnu signalizaciju</span> sačinjavaju različita <b>tehnička sredstva za upravljanje prometom</b> i <b>znakovi koje daju ovlaštene osobe</b>, najčešće prometni policajci. Promet mogu regulirati i pripadnici prometnih jedinica mladeži i djelatnici prometnog redarstva.</p>
+   <p>Tehnička sredstva su: prometni znakovi, oznake ucrtane na kolniku, svjetlosna signalizacija, zvučna signalizacija, prometna oprema cesta (npr. oprema za obilježavanje radova) te signalizacija i oprema za usporavanje prometa (uspornici).</p>
+   <div class="src">Udžbenik, str. 12</div></section>
+  <section class="card"><h2>Prometni znakovi</h2>
+   <p>Prometni znakovi određuju pravila ponašanja svih sudionika u prometu. Postavljaju se na stupove s desne strane prometnice ili na nosače iznad prometnice, a površina im je od materijala s reflektirajućim svojstvima.</p>
+   <p class="note">Tri skupine: <b>znakovi opasnosti</b>, <b>znakovi izričitih naredbi</b> i <b>znakovi obavijesti</b>.</p>
+   <div class="src">Udžbenik, str. 13</div></section>
+  ${['op','na','ob'].map(g=>`<section class="card"><h2>${GROUPS[g].n}</h2><p>${GROUPS[g].d}</p>${grid(g)}<div class="src">Udžbenik, ${GROUPS[g].fig}, str. ${GROUPS[g].page}</div></section>`).join('')}
+  <section class="card"><span class="badge">Pazi na iznimke</span><p>Ova četiri znaka nemaju oblik kakav bi očekivao za svoju skupinu, pa ih zapamti posebno:</p>${ms(['n3','n4','b6','b8'])}<p class="lead" style="font-size:14px">„Nailazak na cestu s prednošću prolaska“ i „STOP“ su znakovi izričitih naredbi. „Cesta s prednošću prolaska“ i „Završetak biciklističke staze“ su znakovi obavijesti.</p></section>
+  <section class="card"><h2>Promjenjivi znakovi</h2><p>Kad je zbog prometne sigurnosti ili prometno-tehničkih zahtjeva potrebno, znakovi mogu biti izvedeni kao <span class="term">promjenjivi znakovi</span>. Poruke se prikazuju svjetlećim elementima. U obliku se ne smiju razlikovati od prometnih znakova stalnog značenja.</p><div class="src">Udžbenik, str. 19</div></section>`;
+ },
+ semafor(b){
+  const PH=[
+   {st:{r:1},t:'Crveno',d:'Zabranjen je prolaz raskrižjem.'},
+   {st:{r:1,y:1},t:'Crveno i žuto',d:'Uključuju se istodobno. To je znak vozačima da se pripreme za kretanje.'},
+   {st:{g:1},t:'Zeleno',d:'Vozači smiju nesmetano proći raskrižjem.'},
+   {st:{y:1},t:'Zasebno žuto',d:'Vozila koja se nalaze na takvoj udaljenosti od prometnog svjetla da se mogu na siguran način zaustaviti ne smiju proći raskrižjem.'},
+  ];
+  let i=0, ped=1;
+  b.innerHTML=`
+  <section class="card"><h2>Semafor za vozače</h2>
+   <p>Većina prometnih raskrižja opremljena je semaforima. Semafori imaju dvije skupine svjetala: <b>tri svjetla za vozače</b> i <b>dva za pješake</b>.</p>
+   <div class="lightdemo"><div id="lt"></div><div style="display:flex;flex-direction:column;gap:8px"><div class="tagline" id="ln"></div><div class="phase" id="lp"></div><p id="ld"></p></div></div>
+   <div class="row"><button class="btn ghost" id="lprev">← Natrag</button><button class="btn" id="lnext">Sljedeće svjetlo →</button></div>
+   <div class="src">Udžbenik, sl. 1.20, str. 17</div></section>
+  <section class="card"><h2>Dopunska strelica</h2>
+   <div class="lightdemo"><div>${lightSVG({r:1,arrow:'on'})}</div><p>Pokraj tri glavna svjetla ponekad je i <b>dopunsko zeleno svjetlo s ucrtanom strelicom</b>. Ono pokazuje kojim se smjerom smiju kretati vozila, ali tek kad propuste pješake koji prelaze pješački prijelaz i vozila koja mogu naići.</p></div>
+   <div class="src">Udžbenik, sl. 1.21, str. 17</div></section>
+  <section class="card"><h2>Semafor za pješake</h2>
+   <div class="lightdemo"><div id="pt" style="max-width:90px"></div><div style="display:flex;flex-direction:column;gap:8px"><div class="phase" id="pp"></div><p>Pješaci, jednako kao i vozači, moraju poštovati svjetlosne znakove na dijelu semafora namijenjenom pješacima.</p><button class="btn ghost" id="pbtn">Promijeni svjetlo</button></div></div>
+   <div class="src">Udžbenik, sl. 1.22, str. 17</div></section>
+  <section class="card"><h2>Kad semafor ne radi</h2>
+   <div class="lightdemo"><div>${lightSVG({y:1,blink:1})}</div><div style="display:flex;flex-direction:column;gap:8px"><p>U slučaju kvara svjetlosne signalizacije ili povećanog broja vozila prometom na raskrižju upravljaju <b>ovlaštene osobe</b>, najčešće prometni policajci. Na semaforima je tada u pravilu uključeno <b>žuto treptavo svjetlo</b>.</p></div></div>
+   <p class="note"><b>Znakovi ovlaštenih osoba imaju veću važnost od prometnih znakova i semafora</b>, što znači da ih se sudionici u prometu moraju bezuvjetno pridržavati.</p>
+   <div class="src">Udžbenik, str. 17</div></section>`;
+  const draw=()=>{const p=PH[i];$('#lt').innerHTML=lightSVG(p.st);$('#ln').textContent=`Svjetlo ${i+1} od 4`;$('#lp').textContent=p.t;$('#ld').textContent=p.d};
+  const pdraw=()=>{$('#pt').innerHTML=pedSVG(ped?{r:1}:{g:1});$('#pp').textContent=ped?'Crveno: zabrana prolaska':'Zeleno: slobodan prolazak'};
+  $('#lnext').onclick=()=>{i=(i+1)%4;draw()}; $('#lprev').onclick=()=>{i=(i+3)%4;draw()};
+  $('#pbtn').onclick=()=>{ped=1-ped;pdraw()};
+  draw();pdraw();
+ },
+ raskrizje(b){
+  const keys=['s1','s2','s3','s4','s5','s6'];
+  b.innerHTML=`
+  <section class="card"><h2>Što je raskrižje</h2>
+   <p><span class="term">Raskrižja</span> su mjesta na kojima se križaju dvije ili više prometnica. Prednost prolaska regulirana je <b>prometnim pravilima</b>, <b>prometnim znakovima</b>, <b>svjetlosnim znakovima semafora</b> i <b>znakovima koje daju ovlaštene osobe</b>.</p>
+   <div class="src">Udžbenik, str. 15</div></section>
+  <section class="card"><h2>Raskrižje cesta jednake važnosti</h2>
+   <p>Ako na raskrižju nema nikakve signalizacije, vrijede prometna pravila:</p>
+   <ul class="rules">
+    <li>Vozači su dužni <b>propustiti vozila koja im dolaze s desne strane</b>.</li>
+    <li>Ako dva vozila žele skrenuti u istu prometnu traku, prednost ima vozilo <b>koje skreće desno i pritom radi manji luk</b>.</li>
+    <li>Ako jedno vozilo vozi ravno, a drugo skreće lijevo, prednost ima vozilo <b>koje zadržava smjer kretanja</b>.</li>
+    <li>Za vozila na tračnicama ta pravila ne vrijede: prednost uvijek ima <b>vozilo na tračnicama</b>.</li>
+   </ul><div class="src">Udžbenik, str. 15</div></section>
+  ${keys.slice(0,4).map((k,n)=>sceneCard(k,'sl'+n)).join('')}
+  <section class="card"><h2>Raskrižje s prometnim znakovima</h2>
+   <p>Prednost prolaska određena je s tri prometna znaka:</p>
+   <div class="cop"><div class="fit" style="max-width:90px">${SG.b6.svg}</div><p><b>Cesta s prednošću prolaska</b> (sl. 1.15): vozači kojima je ovaj znak s desne strane prvi prolaze raskrižje.</p></div>
+   <div class="cop"><div class="fit" style="max-width:90px">${SG.n3.svg}</div><p><b>Nailazak na cestu s prednošću prolaska</b> (sl. 1.16): vozači su dužni usporiti i nastaviti vožnju tek kad utvrde da na raskrižju nema drugih vozila.</p></div>
+   <div class="cop"><div class="fit" style="max-width:90px">${SG.n4.svg}</div><p><b>Obvezno zaustavljanje – STOP</b> (sl. 1.17): vozači se obvezno moraju zaustaviti prije prolaska kroz raskrižje.</p></div>
+   <div class="src">Udžbenik, str. 15–16</div></section>
+  ${keys.slice(4).map((k,n)=>sceneCard(k,'sl'+(n+4))).join('')}
+  <section class="card"><h2>Hitne službe</h2>
+   <p>Vozila službe hitne pomoći, civilne i vojne policije, vatrogasne službe i civilne zaštite, kad posebnim uređajima daju svjetlosne ili zvučne znakove, na raskrižju cesta jednake važnosti i na raskrižju reguliranom prometnim znakovima <b>uvijek imaju prednost prolaska</b>.</p>
+   <p class="note">Na raskrižjima sa semaforima i ovlaštenim osobama dužni su se pridržavati pravila prolaska jednako kao i svi drugi sudionici u prometu.</p>
+   <div class="src">Udžbenik, str. 18</div></section>
+  <section class="card"><span class="badge">Dodatni sadržaj</span><h2>Raskrižje s kružnim tokom</h2>
+   <ul class="rules">
+    <li>Promet je brži nego na raskrižjima sa svjetlosnom signalizacijom, a povećava se i sigurnost.</li>
+    <li>Promet se odvija jednosmjerno, <b>suprotno smjeru kazaljke na satu</b>.</li>
+    <li>Ako na ulasku nema znaka STOP ni znaka križanja s cestom s prednošću prolaska, riječ je o cestama iste važnosti i vrijedi pravilo desne strane: vozila u kružnom toku moraju propustiti vozila koja ulaze. Takva rješenja u Hrvatskoj su vrlo rijetka.</li>
+    <li>Pri uključivanju u kružni tok vozači ne moraju davati znak za skretanje.</li>
+    <li>Pri izlasku vozači uvijek skreću <b>udesno</b> i dužni su signalizirati izlazak.</li>
+   </ul><div class="src">Udžbenik, str. 19</div></section>`;
+  keys.forEach((k,n)=>{initScene(k,'sl'+n); const btn=document.getElementById('pl'+n); btn.onclick=()=>playScene(k,'sl'+n,btn)});
+ },
+ policajac(b){
+  b.innerHTML=`
+  <section class="card"><h2>Znakovi prometnog policajca</h2>
+   <p>Svi sudionici u prometu dužni su poštovati znakove koje im ovlaštene osobe daju <b>položajem tijela i ruku</b>, i po potrebi <b>zvučnim signalima</b> (zviždaljkom).</p>
+   <p class="note"><b>Znakovi ovlaštenih osoba imaju veću važnost od prometnih znakova i semafora</b>, što znači da ih se sudionici u prometu moraju bezuvjetno pridržavati.</p>
+   <div class="src">Udžbenik, str. 17</div></section>
+  ${GESTURES.map((g,i)=>`<section class="card"><div class="tagline">Znak ${i+1} od 5</div><div class="cop${i===3?' wide':''}"><div class="fig">${COPSVG[i]}</div><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><p class="pos">${g.pos}</p><p>${g.mean}</p></div></div><div class="src">Udžbenik, sl. 1.23, str. 18</div></section>`).join('')}`;
+ }
+};
+function sceneCard(k,uid){
+  const sc=SCENES[k];
+  return `<section class="card"><div class="scenebox">${sceneSVG(k,uid)}<button class="btn ghost" id="pl${uid.slice(2)}">▶ Pokaži redoslijed vožnje</button></div><p><b>${sc.cap}</b></p><div class="src">Udžbenik, ${sc.fig}, str. ${sc.page}</div></section>`;
+}
+
+/* ============ VJEŽBA ============ */
+function buildQuiz(id){
+  if(id==='pjesak') return shuffle(POOL.pjesak).slice(0,10);
+  if(id==='znakovi'){
+    const sg=shuffle(SIGNS); return shuffle([...sg.slice(0,4).map(signGroupQ),...sg.slice(4,8).map(signNameQ),...shuffle(POOL.znakoviStatic).slice(0,2)]);
+  }
+  if(id==='semafor') return shuffle(POOL.semafor).slice(0,10);
+  if(id==='raskrizje') return shuffle([...POOL.raskrizjeScene,...shuffle(POOL.raskrizjeExtra).slice(0,4)]);
+  if(id==='policajac') return shuffle([...copQs(),...shuffle(POOL.policajacStatic).slice(0,1)]);
+}
+function practiceStart(id,body){
+  const best=state.stars[id]||0;
+  body.innerHTML=`<section class="card center"><h2>Vježba</h2><div class="bigstars">${starsHTML(best)}</div>
+   <p class="lead">${best?'Tvoj najbolji rezultat. Pokušaj poboljšati!':'Pitanja se svaki put miješaju. Nakon svakog odgovora vidiš objašnjenje iz udžbenika.'}</p>
+   <button class="btn yellow" id="startQ">Kreni</button></section>`;
+  $('#startQ').onclick=()=>runQuiz(buildQuiz(id),id,body);
+}
+function prepOpts(q){
+  let o=q.opts.map((t,i)=>({t,ok:i===q.a,sw:q.sw?q.sw[i]:null,art:q.optArt?q.optArt[i]:null}));
+  return q.fixed?o:shuffle(o);
+}
+function qArt(q,uid){
+  if(q.scene) return `<div class="scenebox">${sceneSVG(q.scene,uid)}</div>`;
+  if(q.cop!==undefined&&!q.copAfter) return `<div class="figart">${COPSVG[q.cop]}</div>`;
+  if(q.art) return `<div class="art"><div class="one" style="display:flex;justify-content:center;align-items:center">${q.art}</div></div>`;
+  return '';
+}
+function runQuiz(qs,id,body,onDone){
+  let i=0,score=0; const wrong=[]; const perMod={};
+  const show=()=>{
+    const q=qs[i]; const uid='q'+i+'_'+Date.now(); const opts=prepOpts(q);
+    body.innerHTML=`<section class="card">
+      <div class="qhead"><span>Pitanje ${i+1} / ${qs.length}</span><span>Točno: ${score}</span></div>
+      <div class="bar"><i style="width:${(i/qs.length)*100}%"></i></div>
+      ${q.tag?`<span class="badge">${q.tag}</span>`:''}
+      ${qArt(q,uid)}
+      <p class="qtext">${q.q}</p>
+      <div class="opts${q.two?' two':''}">${opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.sw?`<span class="sw" style="background:${o.sw}"></span>`:''}${o.art?`<span class="oa">${o.art}</span>`:''}<span>${o.t}</span></button>`).join('')}</div>
+      <div id="fb"></div></section>`;
+    if(q.scene) initScene(q.scene,uid);
+    body.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{
+      const k=+btn.dataset.k, ok=opts[k].ok;
+      if(ok)score++; else wrong.push({q:q.q,a:opts.find(o=>o.ok).t});
+      const mk=q._mod||id; perMod[mk]=perMod[mk]||{n:0,ok:0}; perMod[mk].n++; if(ok)perMod[mk].ok++;
+      body.querySelectorAll('.opt').forEach((b2,j)=>{b2.disabled=true; if(opts[j].ok)b2.classList.add('ok'); else if(j===k)b2.classList.add('bad'); else b2.classList.add('dim')});
+      $('#fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'Točno!':'Netočno'}</b>${q.copAfter?`<div class="figart" style="margin:4px 0">${COPSVG[q.cop]}</div>`:''}<p>${q.ex}</p><div class="src">Udžbenik${q.fig?', '+q.fig:''}, str. ${q.page}</div></div>
+        <div class="row" style="margin-top:12px">${q.scene?`<button class="btn ghost" id="playQ">▶ Pokaži vožnju</button>`:''}<button class="btn" id="nextQ">${i+1<qs.length?'Dalje →':'Rezultat'}</button></div>`;
+      if(q.scene){const pb=$('#playQ');pb.onclick=()=>playScene(q.scene,uid,pb)}
+      $('#nextQ').onclick=()=>{i++; if(i<qs.length){show();window.scrollTo({top:body.offsetTop-10})} else finish()};
+      $('#fb').scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+  };
+  const finish=()=>{
+    const p=score/qs.length, st=starsFor(p);
+    state.stars[id]=Math.max(state.stars[id]||0,st);
+    const msg=st===3?'Odlično! Spreman/spremna si.':st===2?'Vrlo dobro! Još malo i imaš tri zvjezdice.':st===1?'Dobar početak. Ponovi „Nauči“ pa probaj opet.':'Vrati se na „Nauči“ i probaj ponovno.';
+    const modNames={...Object.fromEntries(MODS.map(m=>[m.id,m.t]))};
+    body.innerHTML=`<section class="card center"><div class="bigstars">${starsHTML(st)}</div><div class="big">${score} / ${qs.length}</div><p>${msg}</p>
+      <div class="row" style="justify-content:center"><button class="btn yellow" id="again">Ponovi</button><button class="btn ghost" id="toHome">Svi moduli</button></div></section>
+      ${onDone?`<section class="card"><h3>Po cjelinama</h3><div class="modscore">${Object.entries(perMod).map(([k,v])=>`<span>${modNames[k]}</span><b>${v.ok} / ${v.n}</b>`).join('')}</div><p class="lead" style="font-size:14px">Gdje imaš najmanje točnih, tamo još malo ponovi.</p></section>`:''}
+      ${wrong.length?`<section class="card"><h3>Ovo još ponovi</h3>${wrong.map(w=>`<div class="wrong"><span class="q">${w.q}</span><span class="a">Točno: ${w.a}</span></div>`).join('')}</section>`:''}`;
+    $('#again').onclick=()=>onDone?onDone():runQuiz(buildQuiz(id),id,body);
+    $('#toHome').onclick=()=>go(home);
+    window.scrollTo(0,0);
+  };
+  show();
+}
+
+/* ============ ISPIT ============ */
+function exam(tab='book'){
+  state.backFn=()=>go(home);
+  header('Završni ispit','Provjera znanja iz cijele cjeline','Svi moduli');
+  const v=$('#view');
+  v.innerHTML=`<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab==='book'}" id="eB">15 pitanja</button><button class="tab" role="tab" aria-selected="${tab==='mini'}" id="eM">Mini ispit</button></div><div id="ebody" style="display:flex;flex-direction:column;gap:16px"></div>`;
+  $('#eB').onclick=()=>exam('book'); $('#eM').onclick=()=>exam('mini');
+  const body=$('#ebody');
+  if(tab==='book') flash(body); else miniStart(body);
+}
+function flash(body){
+  let i=0,known=0; const again=[];
+  body.insertAdjacentHTML('beforeend',`<p class="lead">Pitanja s kraja lekcije (str. 19). Pokušaj odgovoriti naglas, pa provjeri odgovor.</p><div id="fc"></div>`);
+  const fc=$('#fc');
+  const show=()=>{
+    if(i>=BOOKQ.length){
+      fc.innerHTML=`<section class="card center"><div class="big">${known} / ${BOOKQ.length}</div><p>pitanja znaš.</p>${again.length?`<div style="text-align:left;width:100%"><h3>Ponovi:</h3><ul class="rules">${again.map(n=>`<li>${BOOKQ[n].q}</li>`).join('')}</ul></div>`:''}<button class="btn yellow" id="fcAgain">Ponovi pitanja</button></section>`;
+      $('#fcAgain').onclick=()=>{i=0;known=0;again.length=0;show()}; return;
+    }
+    const q=BOOKQ[i];
+    fc.innerHTML=`<section class="card flash"><div class="qhead"><span>Pitanje ${i+1} / ${BOOKQ.length}</span><span>Znam: ${known}</span></div><div class="bar"><i style="width:${i/BOOKQ.length*100}%"></i></div>
+      <p class="qtext">${i+1}. ${q.q}</p><div id="ans"></div><button class="btn" id="reveal">Pokaži odgovor</button></section>`;
+    $('#reveal').onclick=()=>{
+      $('#reveal').remove();
+      $('#ans').innerHTML=`<div class="answer">${q.a}<div class="src">Udžbenik, str. ${q.p}</div></div><div class="row" style="margin-top:12px"><button class="btn" id="yes">Znao/la sam</button><button class="btn ghost" id="no">Moram ponoviti</button></div>`;
+      $('#yes').onclick=()=>{known++;i++;show()}; $('#no').onclick=()=>{again.push(i);i++;show()};
+    };
+  };
+  show();
+}
+function buildMini(){
+  const tag=(arr,m)=>arr.map(q=>Object.assign({},q,{_mod:m}));
+  const sg=shuffle(SIGNS);
+  const parts=[
+    ...tag(shuffle(POOL.pjesak).slice(0,4),'pjesak'),
+    ...tag([...sg.slice(0,2).map(signGroupQ),...sg.slice(2,4).map(signNameQ)],'znakovi'),
+    ...tag(shuffle(POOL.semafor).slice(0,4),'semafor'),
+    ...tag([...shuffle(POOL.raskrizjeScene).slice(0,3),...shuffle(POOL.raskrizjeExtra).slice(0,1)],'raskrizje'),
+    ...tag(shuffle(copQs()).slice(0,4),'policajac'),
+  ];
+  return shuffle(parts);
+}
+function miniStart(body){
+  body.innerHTML=`<section class="card center"><h2>Mini ispit</h2><div class="bigstars">${starsHTML(state.stars.ispit||0)}</div><p class="lead">20 pitanja, po 4 iz svake cjeline. Na kraju vidiš u kojoj cjelini griješiš.</p><button class="btn yellow" id="startM">Kreni</button></section>`;
+  $('#startM').onclick=()=>{const run=()=>runQuiz(buildMini(),'ispit',body,run);run()};
+}
+
+home();
+</script>

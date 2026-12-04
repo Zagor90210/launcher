@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mjerenja – 4. razred</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap');
+
+  :root{
+    --bg:#fdf6ec;
+    --ink:#2b2535;
+    --card:#ffffff;
+    --shadow:0 6px 0 rgba(0,0,0,.08), 0 14px 30px rgba(0,0,0,.10);
+    --t-time:#2f86eb;   --t-time-soft:#e3f0ff;
+    --t-lin:#1faa6a;    --t-lin-soft:#e1f6ec;
+    --t-area:#f08a24;   --t-area-soft:#fdeed9;
+    --t-vol:#8b5cf6;    --t-vol-soft:#efe7ff;
+    --good:#1faa6a; --bad:#e3556b;
+    --theme:var(--t-time); --theme-soft:var(--t-time-soft);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:'Nunito',sans-serif;color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, #ffe9c9 0 12%, transparent 12%),
+      radial-gradient(circle at 88% 4%, #d8f0e3 0 10%, transparent 10%),
+      radial-gradient(circle at 90% 90%, #e6e0ff 0 14%, transparent 14%),
+      var(--bg);
+    min-height:100vh;padding:16px;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  h1,h2,h3{font-family:'Fredoka',sans-serif;font-weight:600}
+
+  /* TOP BAR */
+  .topbar{display:flex;align-items:center;justify-content:space-between;
+    background:var(--card);border-radius:20px;padding:14px 18px;box-shadow:var(--shadow);margin-bottom:18px}
+  .topbar h1{font-size:1.35rem;letter-spacing:.3px}
+  .stars-total{display:flex;align-items:center;gap:6px;background:#fff4d6;
+    padding:8px 14px;border-radius:14px;font-weight:900;font-size:1.1rem;border:2px solid #ffe39b}
+  .stars-total span{font-size:1.3rem}
+
+  /* HOME CARDS */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:22px;padding:20px;box-shadow:var(--shadow);
+    cursor:pointer;border:3px solid transparent;transition:transform .12s ease, border-color .12s}
+  .card:active{transform:scale(.97)}
+  .card:hover{transform:translateY(-3px)}
+  .card .emoji{font-size:2.6rem;display:block;margin-bottom:6px}
+  .card h2{font-size:1.25rem;margin-bottom:4px}
+  .card p{font-size:.9rem;opacity:.7;margin-bottom:14px;min-height:34px}
+  .card.time{border-color:var(--t-time)} .card.time h2{color:var(--t-time)}
+  .card.lin{border-color:var(--t-lin)}   .card.lin h2{color:var(--t-lin)}
+  .card.area{border-color:var(--t-area)} .card.area h2{color:var(--t-area)}
+  .card.vol{border-color:var(--t-vol)}   .card.vol h2{color:var(--t-vol)}
+  .bar{height:12px;background:#eee;border-radius:8px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:0;border-radius:8px;transition:width .5s ease}
+  .card.time .bar i{background:var(--t-time)}
+  .card.lin .bar i{background:var(--t-lin)}
+  .card.area .bar i{background:var(--t-area)}
+  .card.vol .bar i{background:var(--t-vol)}
+  .card .barlabel{font-size:.78rem;font-weight:800;opacity:.6;margin-top:6px;display:flex;justify-content:space-between}
+
+  .intro{background:var(--card);border-radius:20px;padding:18px 20px;box-shadow:var(--shadow);margin-bottom:18px}
+  .intro p{font-size:.95rem;line-height:1.5}
+
+  /* THEME SCREEN */
+  .screen{display:none}
+  .screen.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .theme-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .back{background:var(--card);border:none;border-radius:14px;padding:10px 16px;font-family:'Fredoka';
+    font-size:1rem;cursor:pointer;box-shadow:var(--shadow);font-weight:600}
+  .theme-head h2{color:var(--theme);font-size:1.5rem}
+
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tab{flex:1;background:var(--card);border:none;border-radius:14px;padding:12px 6px;cursor:pointer;
+    font-family:'Fredoka';font-weight:500;font-size:.95rem;box-shadow:var(--shadow);transition:.12s;color:var(--ink)}
+  .tab.active{background:var(--theme);color:#fff}
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .2s ease}
+
+  .box{background:var(--card);border-radius:20px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+  .box h3{color:var(--theme);font-size:1.15rem;margin-bottom:10px}
+  .box p{font-size:.97rem;line-height:1.6;margin-bottom:8px}
+  .box ul{margin:6px 0 10px 20px}
+  .box li{font-size:.95rem;line-height:1.55;margin-bottom:6px}
+  .hl{background:var(--theme-soft);padding:2px 8px;border-radius:8px;font-weight:800;color:var(--theme)}
+  .warn{background:#fff3f3;border-left:5px solid var(--bad);padding:12px 14px;border-radius:10px;margin:10px 0}
+  .warn b{color:var(--bad)}
+
+  /* LADDER */
+  .ladder{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:14px 0;font-family:'Fredoka';font-weight:600}
+  .rung{background:var(--theme-soft);color:var(--theme);padding:10px 14px;border-radius:12px;font-size:1.05rem}
+  .arrow{font-size:.8rem;font-weight:800;opacity:.7;text-align:center}
+  .arrow b{display:block;font-size:.95rem;color:var(--theme)}
+
+  /* AREA GRID VISUALS */
+  .gridbox{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-end;margin:14px 0}
+  .gv{text-align:center}
+  .gv .label{font-weight:800;font-size:.85rem;margin-top:6px}
+  .sq{border:3px solid var(--t-area);background:var(--t-area-soft);display:grid}
+  .sq.one{width:90px;height:90px}
+  .sq.hundred{width:140px;height:140px;grid-template-columns:repeat(10,1fr)}
+  .sq.hundred div{border:.5px solid rgba(240,138,36,.4)}
+
+  /* PRACTICE */
+  .level-tabs{display:flex;gap:8px;margin-bottom:14px}
+  .lvl{flex:1;border:none;border-radius:12px;padding:10px 4px;cursor:pointer;font-family:'Fredoka';
+    font-weight:600;font-size:.9rem;box-shadow:var(--shadow)}
+  .lvl.green{background:#e1f6ec;color:#1faa6a} .lvl.green.on{background:#1faa6a;color:#fff}
+  .lvl.yellow{background:#fff5d6;color:#c79100} .lvl.yellow.on{background:#e8a800;color:#fff}
+  .lvl.red{background:#ffe2e6;color:#e3556b} .lvl.red.on{background:#e3556b;color:#fff}
+
+  .q-counter{font-weight:800;opacity:.6;font-size:.85rem;margin-bottom:10px;text-align:center}
+  .question{font-family:'Fredoka';font-size:1.25rem;line-height:1.45;margin-bottom:16px;font-weight:500}
+  .ans-row{display:flex;gap:10px;flex-wrap:wrap}
+  .ans-row input{flex:1;min-width:140px;font-size:1.2rem;font-family:'Nunito';font-weight:800;
+    padding:14px 16px;border:3px solid #e7e0d4;border-radius:14px;outline:none}
+  .ans-row input:focus{border-color:var(--theme)}
+  .btn{background:var(--theme);color:#fff;border:none;border-radius:14px;padding:14px 22px;
+    font-family:'Fredoka';font-weight:600;font-size:1.05rem;cursor:pointer;box-shadow:var(--shadow)}
+  .btn:active{transform:scale(.96)}
+  .btn.ghost{background:#fff;color:var(--theme);border:2px solid var(--theme)}
+  .feedback{margin-top:14px;padding:14px 16px;border-radius:14px;font-weight:800;font-size:1.05rem;display:none}
+  .feedback.show{display:block;animation:pop .25s ease}
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .feedback.ok{background:#e1f6ec;color:var(--good)}
+  .feedback.no{background:#ffe2e6;color:var(--bad)}
+  .feedback .sol{display:block;margin-top:8px;font-weight:600;color:var(--ink);font-size:.95rem}
+  .hint{font-size:.9rem;background:var(--theme-soft);padding:10px 12px;border-radius:10px;margin-top:10px;display:none}
+  .hint.show{display:block}
+  .nextbtn{margin-top:14px;display:none}
+  .nextbtn.show{display:inline-block}
+
+  .done{text-align:center;padding:30px 16px}
+  .done .big{font-size:3rem}
+  .done h3{font-size:1.4rem;color:var(--theme);margin:8px 0}
+  .reset{background:none;border:none;color:#bbb;font-weight:800;cursor:pointer;font-size:.8rem;margin-top:20px;text-align:center;display:block;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <h1>📏 Mjerenja</h1>
+    <div class="stars-total"><span>⭐</span><i id="totalStars">0</i></div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="home">
+    <div class="intro">
+      <p><b>Bok! 👋</b> Ovdje vježbaš mjerenja za 4. razred. Svaka tema ima <b>Učenje</b>, <b>Savjete</b> i <b>Zadatke</b>. Za svaki točan odgovor skupljaš ⭐ zvjezdice. Možeš li dovršiti sve četiri teme?</p>
+    </div>
+    <div class="grid" id="cards"></div>
+    <button class="reset" onclick="resetAll()">↺ Resetiraj sav napredak</button>
+  </div>
+
+  <!-- THEME -->
+  <div class="screen" id="theme">
+    <div class="theme-head">
+      <button class="back" onclick="goHome()">← Natrag</button>
+      <h2 id="themeTitle"></h2>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="learn" onclick="setTab('learn')">📚 Učenje</button>
+      <button class="tab" data-tab="tips" onclick="setTab('tips')">💡 Savjeti</button>
+      <button class="tab" data-tab="practice" onclick="setTab('practice')">🎮 Zadaci</button>
+    </div>
+
+    <div class="panel active" id="panel-learn"></div>
+    <div class="panel" id="panel-tips"></div>
+    <div class="panel" id="panel-practice">
+      <div class="level-tabs">
+        <button class="lvl green on" data-lvl="0" onclick="setLevel(0)">🟢 Zagrijavanje</button>
+        <button class="lvl yellow" data-lvl="1" onclick="setLevel(1)">🟡 Srednja</button>
+        <button class="lvl red" data-lvl="2" onclick="setLevel(2)">🔴 Izazov</button>
+      </div>
+      <div class="box" id="qbox"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ---------------- STATE ---------------- */
+const LS_KEY = 'mjerenja4_v1';
+let progress = load();
+function load(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
+function save(){ try{localStorage.setItem(LS_KEY, JSON.stringify(progress))}catch(e){} }
+
+const STAR_BY_LEVEL = [1,2,3];
+const QPERLEVEL = [4,5,3]; // zagrijavanje, srednja, izazov
+
+/* ---------------- HELPERS ---------------- */
+const ri = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[ri(0,arr.length-1)];
+// normalizacija unosa: trpi razmake, jedinice, zarez kao decimalu
+function norm(s){
+  return String(s).toLowerCase().trim()
+    .replace(/\s+/g,'')
+    .replace(/(min|sat|sata|sati|cm²|cm2|dm²|dm2|m²|m2|cm|dm|kg|dkg|ml|dl|kn|g|l|m|t|s)/g,'')
+    .replace(',', '.');
+}
+function check(input, answer){
+  const a = norm(input);
+  if(a==='') return false;
+  // odgovor moze biti broj ili "a b" (npr. 1 43) -> usporedi normalizirano bez razmaka
+  return a === norm(String(answer));
+}
+
+/* ---------------- QUESTION GENERATORS ---------------- */
+const GEN = {
+  time:[
+    ()=>{const h=ri(2,8);return{q:`Koliko minuta ima u ${h} ${h===1?'satu':'sata'}?`,a:h*60};},
+    ()=>{const m=pick([120,180,240,300,360]);return{q:`Koliko sati je ${m} minuta?`,a:m/60};},
+    ()=>{const m=ri(2,6);return{q:`Koliko sekundi ima u ${m} minute?`,a:m*60};},
+    ()=>{const h=ri(1,3),m=pick([15,30,45]);return{q:`${h} sat ${m} min = ? minuta`,a:h*60+m};},
+    // srednja
+    ()=>{const sh=ri(8,15),sm=pick([0,10,15,20,30]),dur=pick([20,25,40,45,50]);
+      let tot=sm+dur,eh=sh+Math.floor(tot/60),em=tot%60;
+      return{q:`Autobus kreće u ${sh}:${String(sm).padStart(2,'0')} i stiže u ${eh}:${String(em).padStart(2,'0')}. Koliko minuta traje vožnja?`,a:dur};},
+    ()=>{const s=pick([90,150,200,210,330]);const h=Math.floor(s/60),m=s%60;
+      return{q:`${s} minuta = ? sati ? min  (upiši npr. ${h} ${m})`,a:`${h} ${m}`};},
+    ()=>{const m=pick([2.5,1.5,3.5]);return{q:`Koliko minuta je ${String(m).replace('.',',')} sata?`,a:m*60};},
+    // izazov
+    ()=>{const sh=ri(9,11),dur1=pick([45,50,40]),pauza=pick([10,15,20]),dur2=pick([35,40,30]);
+      const total=dur1+pauza+dur2;
+      return{q:`Film traje ${dur1} min, pa pauza ${pauza} min, pa još ${dur2} min. Koliko ukupno minuta od početka do kraja?`,a:total};},
+    ()=>{const days=ri(2,4);return{q:`Koliko sati ima u ${days} dana?`,a:days*24};},
+    ()=>{const h=ri(2,3),m=pick([15,30,45]);const tot=h*60+m;
+      return{q:`Trening traje ${h} sata i ${m} min. Koliko je to ukupno minuta?`,a:tot};}
+  ],
+  lin:[
+    ()=>{const m=ri(2,9);return{q:`${m} m = ? cm`,a:m*100};},
+    ()=>{const c=pick([200,300,400,500,700]);return{q:`${c} cm = ? m`,a:c/100};},
+    ()=>{const m=ri(2,8);return{q:`${m} m = ? dm`,a:m*10};},
+    ()=>{const d=pick([20,30,50,70]);return{q:`${d} dm = ? m`,a:d/10};},
+    // srednja
+    ()=>{const m=ri(1,4),c=ri(10,90);return{q:`${m} m ${c} cm = ? cm`,a:m*100+c};},
+    ()=>{const total=ri(120,395);const m=Math.floor(total/100),c=total%100;
+      return{q:`${total} cm = ? m ? cm  (upiši npr. ${m} ${c})`,a:`${m} ${c}`};},
+    ()=>{const m=ri(2,5),d=ri(1,9);return{q:`${m} m ${d} dm = ? dm`,a:m*10+d};},
+    ()=>{const c=pick([150,250,340,420]);return{q:`${c} cm = ? dm ? cm  (npr. ${Math.floor(c/10)} ${c%10})`,a:`${Math.floor(c/10)} ${c%10}`};},
+    // izazov
+    ()=>{const a=ri(140,150),bcm=ri(151,168);const aa=a, bb=bcm;
+      const tall = aa>=bb? 'prvi':'drugi'; const diff=Math.abs(aa-bb);
+      return{q:`Marko je visok 1 m ${aa-100} cm, Ana ${bb} cm. Za koliko cm je viši onaj viši?`,a:diff};},
+    ()=>{const start=pick([1,2]),add=ri(40,90);
+      return{q:`Uže je dugačko ${start} m. Odrežemo ${add} cm. Koliko cm uža je ostalo?`,a:start*100-add};},
+    ()=>{const a=ri(2,4),b=ri(2,4);return{q:`Tri daske duge ${a} m svaka. Koliko ukupno cm?`,a:a*3*100};}
+  ],
+  area:[
+    ()=>{const m=ri(2,6);return{q:`${m} m² = ? dm²`,a:m*100};},
+    ()=>{const d=ri(2,7);return{q:`${d} dm² = ? cm²`,a:d*100};},
+    ()=>{return{q:`1 m² = ? dm²`,a:100};},
+    ()=>{const d=pick([200,300,500,400]);return{q:`${d} dm² = ? m²`,a:d/100};},
+    // srednja
+    ()=>{const m=ri(2,5);return{q:`${m} m² = ? cm²`,a:m*10000};},
+    ()=>{const c=pick([200,500,700,300]);return{q:`${c} cm² = ? dm²`,a:c/100};},
+    ()=>{const a=ri(2,6),b=ri(2,6);return{q:`Pravokutnik je ${a} m × ${b} m. Kolika je površina u m²?`,a:a*b};},
+    ()=>{const cm=pick([20000,30000,50000]);return{q:`${cm} cm² = ? m²`,a:cm/10000};},
+    // izazov
+    ()=>{const s=ri(3,7);return{q:`Kvadrat ima stranicu ${s} dm. Kolika je površina u cm²?`,a:s*10*s*10};},
+    ()=>{const a=ri(3,5),b=ri(2,4);return{q:`Soba je ${a} m duga i ${b} m široka. Površina u m²?`,a:a*b};},
+    ()=>{const a=ri(2,4),b=ri(2,3);return{q:`Pod je ${a} m × ${b} m. Koliko je to dm²?`,a:a*b*100};}
+  ],
+  vol:[
+    ()=>{const l=ri(2,8);return{q:`${l} l = ? ml`,a:l*1000};},
+    ()=>{const kg=ri(2,9);return{q:`${kg} kg = ? g`,a:kg*1000};},
+    ()=>{const l=ri(2,9);return{q:`${l} l = ? dl`,a:l*10};},
+    ()=>{const kg=ri(2,7);return{q:`${kg} kg = ? dkg`,a:kg*100};},
+    // srednja
+    ()=>{const ml=pick([1500,2500,1200,3400]);return{q:`${ml} ml = ? l ? dl  (npr. ${Math.floor(ml/1000)} ${Math.floor((ml%1000)/100)})`,a:`${Math.floor(ml/1000)} ${Math.floor((ml%1000)/100)}`};},
+    ()=>{const g=pick([2500,1200,3400,4100]);return{q:`${g} g = ? kg ? dkg  (npr. ${Math.floor(g/1000)} ${Math.floor((g%1000)/10)})`,a:`${Math.floor(g/1000)} ${Math.floor((g%1000)/10)}`};},
+    ()=>{const kg=pick([2.5,3.5,1.5]);return{q:`Koliko dekagrama ima u ${String(kg).replace('.',',')} kg?`,a:kg*100};},
+    ()=>{const t=ri(2,6);return{q:`${t} t = ? kg`,a:t*1000};},
+    // izazov
+    ()=>{const g=pick([250,500,300]);return{q:`Recept traži ${g} g brašna. Žlica je 1 dkg (10 g). Koliko žlica trebaš?`,a:g/10};},
+    ()=>{const l=ri(2,4);return{q:`Bačva ima ${l} l soka. Koliko čaša od 1 dl možeš napuniti?`,a:l*10};},
+    ()=>{const t=ri(2,4);return{q:`Kamion nosi ${t} t pijeska. Koliko je to vreća od 100 kg?`,a:t*1000/100};}
+  ]
+};
+
+/* slice generators by level */
+function genFor(theme, level){
+  const all = GEN[theme];
+  if(level===0) return all.slice(0,4);
+  if(level===1) return all.slice(4,8);
+  return all.slice(8);
+}
+
+/* ---------------- THEMES META ---------------- */
+const THEMES = {
+  time:{cls:'time',emoji:'🕐',name:'Vremenske mjere',sub:'sati, minute, sekunde',
+    learn:`<div class="box"><h3>Kako mjerimo vrijeme</h3>
+      <p>Vrijeme mjerimo satima, minutama i sekundama.</p>
+      <div class="ladder">
+        <span class="rung">1 sat</span><span class="arrow"><b>×60</b>↔ ÷60</span>
+        <span class="rung">60 min</span><span class="arrow"><b>×60</b>↔ ÷60</span>
+        <span class="rung">sekunde</span>
+      </div>
+      <p><span class="hl">1 sat = 60 minuta</span> &nbsp; <span class="hl">1 minuta = 60 sekundi</span></p>
+      <p>Da nađeš <b>trajanje</b>, oduzmi vrijeme polaska od vremena dolaska.</p></div>`,
+    tips:`<div class="box"><h3>💡 Trikovi</h3>
+      <ul>
+        <li>Pola sata je <b>30 min</b>, a 1,5 sat = <b>1 sat 30 min = 90 min</b>.</li>
+        <li>Kad računaš trajanje, prvo izračunaj cijele sate pa dodaj minute.</li>
+        <li>Pogledaj sat na zidu i broji unaprijed — najlakše je u koracima po 5 min.</li>
+      </ul>
+      <div class="warn"><b>Pazi:</b> vrijeme se NE pretvara sa 100! Sat ima <b>60</b> minuta, ne 100.</div></div>`},
+  lin:{cls:'lin',emoji:'📐',name:'Linearne mjere',sub:'metar, decimetar, centimetar',
+    learn:`<div class="box"><h3>Mjerenje dužine</h3>
+      <div class="ladder">
+        <span class="rung">m</span><span class="arrow"><b>×10</b>↔ ÷10</span>
+        <span class="rung">dm</span><span class="arrow"><b>×10</b>↔ ÷10</span>
+        <span class="rung">cm</span>
+      </div>
+      <p><span class="hl">1 m = 10 dm = 100 cm</span></p>
+      <p>Svaki korak niže = <b>×10</b>. Svaki korak gore = <b>÷10</b>.</p></div>`,
+    tips:`<div class="box"><h3>💡 Trikovi</h3>
+      <ul>
+        <li>Iz metara u centimetre — dopiši <b>dvije nule</b> (×100).</li>
+        <li>1 m 43 cm: zadrži cm, a metre pretvori → 100 + 43 = <b>143 cm</b>.</li>
+        <li>Tvoj dlan je otprilike 10 cm — dobro za brzu procjenu.</li>
+      </ul></div>`},
+  area:{cls:'area',emoji:'🟧',name:'Površina',sub:'NAJTEŽA – pazi! ×100',
+    learn:`<div class="box"><h3>Što je površina</h3>
+      <p>Površina je koliko prostora pokriva neki lik. Mjerimo je u <b>kvadratnim</b> jedinicama: m², dm², cm².</p>
+      <div class="gridbox">
+        <div class="gv"><div class="sq one"></div><div class="label">1 dm² = 1 dm × 1 dm</div></div>
+        <div class="gv"><div class="sq hundred" id="g100"></div><div class="label">…ima 100 cm² u sebi!</div></div>
+      </div>
+      <p>Površinu pravokutnika računaš: <span class="hl">duljina × širina</span>.</p></div>
+      <div class="box"><h3>Ljestvica površine</h3>
+      <div class="ladder">
+        <span class="rung">m²</span><span class="arrow"><b>×100</b>↔ ÷100</span>
+        <span class="rung">dm²</span><span class="arrow"><b>×100</b>↔ ÷100</span>
+        <span class="rung">cm²</span>
+      </div>
+      <p><span class="hl">1 m² = 100 dm² = 10 000 cm²</span></p></div>`,
+    tips:`<div class="box"><h3>💡 Najvažniji trik</h3>
+      <div class="warn"><b>‼️ POVRŠINA SE PRETVARA SA 100, NE SA 10!</b><br>
+      Kod dužine: 1 m = 10 dm.<br>Kod površine: 1 m² = <b>100</b> dm².</div>
+      <ul>
+        <li><b>Zašto 100?</b> Zamisli šahovsku ploču 10 × 10 polja. To je 10 redova × 10 stupaca = <b>100</b> polja.</li>
+        <li>Ako stranica raste ×10, površina raste ×10×10 = <b>×100</b>.</li>
+        <li>Iz m² u cm²: ×100 pa opet ×100 = <b>×10 000</b> (dopiši 4 nule).</li>
+        <li>Kvadrat 5 dm: prvo stranicu u cm → 50 cm. Pa 50 × 50 = <b>2500 cm²</b>.</li>
+      </ul></div>`},
+  vol:{cls:'vol',emoji:'⚖️',name:'Volumen i masa',sub:'litre, mililitre, kg, g, dkg',
+    learn:`<div class="box"><h3>Volumen (tekućine)</h3>
+      <div class="ladder">
+        <span class="rung">l</span><span class="arrow"><b>×10</b>↔÷10</span>
+        <span class="rung">dl</span><span class="arrow"><b>×100</b>↔÷100</span>
+        <span class="rung">ml</span>
+      </div>
+      <p><span class="hl">1 l = 10 dl = 1000 ml</span></p></div>
+      <div class="box"><h3>Masa (težina)</h3>
+      <div class="ladder">
+        <span class="rung">kg</span><span class="arrow"><b>×100</b>↔÷100</span>
+        <span class="rung">dkg</span><span class="arrow"><b>×10</b>↔÷10</span>
+        <span class="rung">g</span>
+      </div>
+      <p><span class="hl">1 kg = 100 dkg = 1000 g</span></p>
+      <p><span class="hl">1 t (tona) = 1000 kg</span></p></div>`,
+    tips:`<div class="box"><h3>💡 Trikovi</h3>
+      <ul>
+        <li><b>dkg = dekagram = 10 grama.</b> "Deka" znači deset (kao u "desetljeće").</li>
+        <li>Iz kg u g — dopiši <b>tri nule</b> (×1000).</li>
+        <li>1 l vode teži otprilike 1 kg — lako za pamćenje.</li>
+        <li>2500 g = 2 kg i 500 g. 500 g = 50 dkg.</li>
+      </ul></div>`}
+};
+
+/* ---------------- RENDER HOME ---------------- */
+function renderHome(){
+  const c = document.getElementById('cards'); c.innerHTML='';
+  let total=0;
+  Object.keys(THEMES).forEach(k=>{
+    const t=THEMES[k];
+    const p=progress[k]||{stars:0,done:0};
+    total+=p.stars;
+    const totalQ = QPERLEVEL.reduce((a,b)=>a+b,0);
+    const pct=Math.round((p.done||0)/totalQ*100);
+    const el=document.createElement('div');
+    el.className='card '+t.cls;
+    el.onclick=()=>openTheme(k);
+    el.innerHTML=`<span class="emoji">${t.emoji}</span>
+      <h2>${t.name}</h2><p>${t.sub}</p>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="barlabel"><span>${pct}% riješeno</span><span>⭐ ${p.stars}</span></div>`;
+    c.appendChild(el);
+  });
+  document.getElementById('totalStars').textContent=total;
+}
+
+/* ---------------- THEME SCREEN ---------------- */
+let curTheme='time', curLevel=0, curList=[], curIdx=0, attempts=0;
+
+function applyThemeColors(k){
+  const map={time:['--t-time','--t-time-soft'],lin:['--t-lin','--t-lin-soft'],
+    area:['--t-area','--t-area-soft'],vol:['--t-vol','--t-vol-soft']};
+  const r=document.documentElement.style;
+  r.setProperty('--theme',`var(${map[k][0]})`);
+  r.setProperty('--theme-soft',`var(${map[k][1]})`);
+}
+function openTheme(k){
+  curTheme=k; applyThemeColors(k);
+  document.getElementById('themeTitle').textContent=THEMES[k].emoji+' '+THEMES[k].name;
+  document.getElementById('panel-learn').innerHTML=THEMES[k].learn;
+  document.getElementById('panel-tips').innerHTML=THEMES[k].tips;
+  if(k==='area'){const g=document.getElementById('g100'); if(g){g.innerHTML=''; for(let i=0;i<100;i++)g.appendChild(document.createElement('div'));}}
+  setTab('learn'); setLevel(0);
+  show('theme');
+}
+function goHome(){renderHome();show('home');}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function setTab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+}
+function setLevel(l){
+  curLevel=l;
+  document.querySelectorAll('.lvl').forEach(b=>b.classList.toggle('on',+b.dataset.lvl===l));
+  curList=genFor(curTheme,l).map(g=>g());
+  curIdx=0; attempts=0;
+  renderQ();
+}
+
+/* ---------------- PRACTICE ---------------- */
+function renderQ(){
+  const box=document.getElementById('qbox');
+  if(curIdx>=curList.length){
+    const earned=curList.length*STAR_BY_LEVEL[curLevel];
+    box.innerHTML=`<div class="done">
+      <div class="big">🎉</div>
+      <h3>Bravo! Razina gotova!</h3>
+      <p>Skupio si <b>${earned} ⭐</b> na ovoj razini.</p>
+      <p style="margin-top:10px">${curLevel<2?'Probaj sljedeću, težu razinu!':'Riješio si i izazov — pravi matematičar! 💪'}</p>
+    </div>`;
+    return;
+  }
+  const item=curList[curIdx]; attempts=0;
+  box.innerHTML=`
+    <div class="q-counter">Zadatak ${curIdx+1} / ${curList.length} &nbsp;·&nbsp; ${['🟢','🟡','🔴'][curLevel]} ${STAR_BY_LEVEL[curLevel]}⭐ po zadatku</div>
+    <div class="question">${item.q}</div>
+    <div class="ans-row">
+      <input id="ans" inputmode="decimal" autocomplete="off" placeholder="Tvoj odgovor…">
+      <button class="btn" onclick="verify()">Provjeri</button>
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="feedback" id="fb"></div>
+    <button class="btn nextbtn" id="nextbtn" onclick="nextQ()">Sljedeći →</button>`;
+  const inp=document.getElementById('ans');
+  inp.focus();
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')verify();});
+}
+const MSG_OK=['Super! 🌟','Odličan rad! 👏','Točno! 🎯','Bravo, matematičaru! 🧠','Tako je! ✅'];
+function verify(){
+  const item=curList[curIdx];
+  const val=document.getElementById('ans').value;
+  const fb=document.getElementById('fb');
+  if(check(val,item.a)){
+    awardStar();
+    fb.className='feedback ok show';
+    fb.textContent=MSG_OK[ri(0,MSG_OK.length-1)]+` +${STAR_BY_LEVEL[curLevel]}⭐`;
+    document.getElementById('ans').disabled=true;
+    document.getElementById('nextbtn').classList.add('show');
+  }else{
+    attempts++;
+    fb.className='feedback no show';
+    if(attempts>=2){
+      fb.innerHTML=`❌ Još ne. <span class="sol">Točan odgovor: <b>${item.a}</b></span>`;
+      document.getElementById('nextbtn').classList.add('show');
+    }else{
+      fb.textContent='❌ Nije točno. Pokušaj još jednom ili pogledaj 💡 Savjete.';
+    }
+  }
+}
+function awardStar(){
+  if(!progress[curTheme])progress[curTheme]={stars:0,done:0};
+  progress[curTheme].stars+=STAR_BY_LEVEL[curLevel];
+  progress[curTheme].done=(progress[curTheme].done||0)+1;
+  save();
+}
+function nextQ(){curIdx++;renderQ();}
+
+function resetAll(){
+  if(confirm('Sigurno želiš izbrisati sav napredak i zvjezdice?')){
+    progress={};save();renderHome();
+  }
+}
+
+/* INIT */
+renderHome();
+</script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Putovanje kroz prapovijest</title>
+<style>
+:root{
+  --bg:#fff8ec; --ink:#2b2118; --mut:#7a6a58; --card:#ffffff; --line:#eadcc6;
+  --stone:#c9822b; --metal:#2f7fb8; --acc:#e4572e; --ok:#2e9e5b;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1d1812; --ink:#f6ecdc; --mut:#b9a88f; --card:#2a231a; --line:#3d3326}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+header{padding:10px 16px 6px}
+.eras{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;letter-spacing:.04em}
+.pill{padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mut);transition:.3s}
+.pill.on.stone{background:var(--stone);color:#fff}
+.pill.on.metal{background:var(--metal);color:#fff}
+.pill.on.intro{background:var(--ink);color:var(--bg)}
+.count{margin-left:auto;color:var(--mut);font-weight:600}
+.bar{display:flex;gap:3px;margin-top:8px}
+.bar i{flex:1;height:5px;border-radius:3px;background:var(--line);transition:.3s;cursor:pointer}
+.bar i.done{background:var(--mut)}
+.bar i.cur{background:var(--acc)}
+#viewport{flex:1;overflow:hidden;position:relative;touch-action:pan-y}
+#track{display:flex;height:100%;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.slide{flex:0 0 100%;height:100%;overflow-y:auto;padding:4px 16px 16px}
+.date{display:inline-block;font-weight:800;font-size:13px;color:var(--acc);letter-spacing:.03em;margin:6px 0 2px}
+h1,h2{margin:0 0 8px;line-height:1.15}
+h2{font-size:26px}
+h1{font-size:32px}
+p{margin:0 0 10px;font-size:16.5px;line-height:1.5}
+.scene{position:relative;height:210px;border-radius:20px;overflow:hidden;margin:6px 0 12px;border:2px solid var(--line);background:var(--sky,#ffe9b8)}
+.scene .e{position:absolute;line-height:1;user-select:none}
+.tip{background:var(--card);border:2px dashed var(--acc);border-radius:16px;padding:10px 14px;font-size:15.5px;line-height:1.45;margin-top:4px}
+.tip b.h{display:block;color:var(--acc);font-size:12.5px;letter-spacing:.06em;margin-bottom:2px}
+.note{font-size:12.5px;color:var(--mut);margin-top:8px}
+nav{display:flex;gap:10px;padding:8px 16px calc(10px + env(safe-area-inset-bottom))}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:13px 16px;cursor:pointer}
+#prev{background:var(--line);color:var(--ink);flex:0 0 28%}
+#next{background:var(--acc);color:#fff;flex:1;font-size:17px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--metal);outline-offset:2px}
+
+/* ---------- animacije (pokreću se samo na aktivnom slajdu) ---------- */
+.slide:not(.on) *{animation-play-state:paused!important}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(0) rotate(-20deg);opacity:0}70%{transform:scale(1.2) rotate(4deg);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes walk{0%{transform:translateX(-50px)}100%{transform:translateX(50px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes hitL{0%,100%{transform:translateX(0)}45%,55%{transform:translateX(34px)}}
+@keyframes hitR{0%,100%{transform:translateX(0)}45%,55%{transform:translateX(-34px)}}
+@keyframes spark{0%,40%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.3)}65%,100%{opacity:0;transform:scale(1.6)}}
+@keyframes flick{0%,100%{transform:scale(1) rotate(-4deg)}50%{transform:scale(1.18) rotate(5deg)}}
+@keyframes flee{0%{transform:translateX(0);opacity:1}70%{transform:translateX(-110px);opacity:1}100%{transform:translateX(-140px);opacity:0}}
+@keyframes snow{from{transform:translateY(-20px)}to{transform:translateY(230px)}}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes arrowshot{0%{transform:translateX(0);opacity:1}80%{transform:translateX(150px);opacity:1}100%{transform:translateX(170px);opacity:0}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes stepglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--acc)}}
+
+.on .spin{animation:spin 24s linear infinite}
+.on .pop{animation:pop .6s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}
+.on .fade{animation:fadein .6s ease both;animation-delay:var(--d,0s)}
+.on .walk{animation:walk 5s ease-in-out infinite alternate}
+.on .bob{animation:bob 1.6s ease-in-out infinite}
+.on .hitL{animation:hitL 1.6s ease-in-out infinite}
+.on .hitR{animation:hitR 1.6s ease-in-out infinite}
+.on .spark{animation:spark 1.6s ease-out infinite}
+.on .flick{animation:flick .7s ease-in-out infinite}
+.on .flee{animation:flee 3.2s ease-in infinite}
+.on .snow{animation:snow linear infinite;animation-duration:var(--t,5s);animation-delay:var(--d,0s)}
+.on .dash{animation:dash 1s linear infinite}
+.on .shoot{animation:arrowshot 2.2s ease-in infinite}
+.on .wipe{animation:wipe 1.4s ease both;animation-delay:var(--d,0s)}
+.on .glow{animation:stepglow 4.8s ease-in-out infinite;animation-delay:var(--d,0s)}
+
+/* nomad -> sjedilac (jedna petlja, 10 s) */
+@keyframes nomadMove{0%{left:4%}38%,100%{left:40%}}
+@keyframes nomadFade{0%,52%{opacity:1}60%,100%{opacity:0}}
+@keyframes lateShow{0%,40%{transform:scale(0);opacity:0}50%{transform:scale(1.2);opacity:1}56%,92%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes lateShow2{0%,52%{transform:scale(0);opacity:0}62%{transform:scale(1.2);opacity:1}68%,92%{transform:scale(1);opacity:1}100%{opacity:0}}
+@keyframes lateShow3{0%,64%{transform:scale(0);opacity:0}74%{transform:scale(1.2);opacity:1}80%,92%{transform:scale(1);opacity:1}100%{opacity:0}}
+@keyframes lateShow4{0%,74%{transform:scale(0);opacity:0}84%{transform:scale(1.2);opacity:1}88%,94%{transform:scale(1);opacity:1}100%{opacity:0}}
+.on .nm{animation:nomadMove 10s linear infinite}
+.on .nf{animation:nomadFade 10s linear infinite}
+.on .ls1{animation:lateShow 10s linear infinite}
+.on .ls2{animation:lateShow2 10s linear infinite}
+.on .ls3{animation:lateShow3 10s linear infinite}
+.on .ls4{animation:lateShow4 10s linear infinite}
+
+.chain{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px}
+.chain .st{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:9px 12px;font-weight:700;font-size:15.5px;display:flex;gap:10px;align-items:center}
+.chain .st span.i{font-size:22px}
+.chain .ar{text-align:center;color:var(--acc);font-weight:800;line-height:.9;font-size:18px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.cards .c{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.cards .c .big{font-size:36px;display:block}
+.cards .c b{display:block;margin:2px 0}
+.cards .c small{color:var(--mut);font-size:13px;line-height:1.3;display:block}
+.eras3{display:flex;gap:8px;margin:6px 0 12px}
+.eras3 .x{flex:1;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center}
+.eras3 .x .big{font-size:34px}
+.eras3 .x b{display:block;font-size:14.5px}
+.eras3 .x small{display:block;color:var(--mut);font-size:12px;line-height:1.3;margin-top:2px}
+.steps{display:flex;gap:6px;align-items:stretch;margin:6px 0 12px}
+.steps .s{flex:1;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-size:12.5px;line-height:1.25}
+.steps .s .big{font-size:28px;display:block}
+.steps .ar{align-self:center;color:var(--acc);font-weight:800}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}#track{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="eras"><span class="pill stone" id="pStone">KAMENO DOBA</span><span class="pill metal" id="pMetal">METALNO DOBA</span><span class="count" id="cnt"></span></div>
+    <div class="bar" id="bar"></div>
+  </header>
+  <div id="viewport"><div id="track">
+
+  <!-- 0 UVOD -->
+  <section class="slide" data-era="intro">
+    <div class="scene" style="--sky:linear-gradient(#bfe4ff,#fff1cf)">
+      <div class="e spin" style="left:50%;top:50%;margin:-60px 0 0 -60px;font-size:120px">🌍</div>
+      <div class="e pop" style="--d:.3s;left:12%;top:14%;font-size:38px">🦴</div>
+      <div class="e pop" style="--d:.6s;right:12%;top:20%;font-size:38px">🔥</div>
+      <div class="e pop" style="--d:.9s;left:16%;bottom:12%;font-size:38px">🏺</div>
+      <div class="e pop" style="--d:1.2s;right:14%;bottom:14%;font-size:38px">⚔️</div>
+    </div>
+    <h1>Putovanje kroz prapovijest</h1>
+    <p>Hej, istraživaču! 🧭 Zamisli da imaš vremeplov. Kreneš od prvih predaka u Africi i stigneš do ljudi koji su kovali metal i gradili prve države.</p>
+    <p>Na putu ćeš vidjeti <b>kako su ljudi izrađivali oruđe i oružje</b> i kako je to promijenilo cijeli život.</p>
+    <div class="tip"><b class="h">KAKO SE KORISTI</b>Prevlači prstom ulijevo ili tapkaj gumb „Dalje“. Na svakoj stanici ima mali crtić i okvir „Zapamti!“.</div>
+  </section>
+
+  <!-- 1 LUCY -->
+  <section class="slide" data-era="stone">
+    <span class="date">prije 3,2 milijuna godina · istočna Afrika</span>
+    <h2>Upoznaj Lucy 👋</h2>
+    <div class="scene" style="--sky:linear-gradient(#ffe7a8,#e8c77a)">
+      <div class="e" style="left:8%;top:10%;font-size:44px">☀️</div>
+      <div class="e" style="left:70%;bottom:30px;font-size:70px">🌴</div>
+      <div class="e" style="left:14%;bottom:28px;font-size:56px">🌴</div>
+      <div class="e walk" style="left:42%;bottom:26px;font-size:64px"><span class="bob" style="display:inline-block">🚶</span></div>
+      <div class="e fade" style="--d:.6s;left:50%;top:14px;transform:translateX(-50%);background:#fff;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:700;color:#2b2118;white-space:nowrap">Lucy: 1,1 m · 27 kg</div>
+    </div>
+    <p>Lucy je jedna od <b>najstarijih poznatih ljudi</b>. Bila je mala, ali je hodala <b>uspravno na dvije noge</b>. Mozak joj je bio manji nego naš.</p>
+    <p>Njezine kosti pronađene su u <b>istočnoj Africi</b>. Zato Afriku zovemo <b>kolijevkom čovječanstva</b> 🍼. Hladni sjever bio je pod ledom, a prvi ljudi nisu bili prilagođeni hladnoći.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Najstariji ljudi su iz <b>istočne Afrike</b>. Lucy je stara oko <b>3,2 milijuna godina</b>.</div>
+  </section>
+
+  <!-- 2 ORUĐA -->
+  <section class="slide" data-era="stone">
+    <span class="date">prije oko 2,5 milijuna godina</span>
+    <h2>Prvi „alat“: udari kamen o kamen 🪨</h2>
+    <div class="scene" style="--sky:linear-gradient(#e9dcc6,#cdb897)">
+      <div class="e hitL" style="left:28%;top:70px;font-size:70px">🪨</div>
+      <div class="e hitR" style="right:28%;top:70px;font-size:70px">🪨</div>
+      <div class="e spark" style="left:50%;top:66px;margin-left:-20px;font-size:44px">✨</div>
+      <div class="e fade" style="--d:.3s;left:12%;bottom:14px;font-size:34px;opacity:.9">🔪</div>
+      <div class="e fade" style="--d:.8s;left:36%;bottom:14px;font-size:34px">🪓</div>
+      <div class="e fade" style="--d:1.3s;left:60%;bottom:14px;font-size:34px">⛏️</div>
+    </div>
+    <p>Trgovina s alatom još nije postojala, pa su ga ljudi pravili sami. Kamen su <b>okresivali</b>, tj. udarali jedan o drugi dok se ne bi odlomio komad s <b>oštrim rubom</b>.</p>
+    <p>Od toga su nastali <b>noževi, sjekire, strugala</b> i oruđa za kopanje. Najstariji takvi ostatci pronađeni su u istočnoj Africi.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Najstarije kameno oruđe staro je <b>oko 2,5 milijuna godina</b>. Radilo se <b>okresivanjem</b>.</div>
+  </section>
+
+  <!-- 3 VATRA -->
+  <section class="slide" data-era="stone">
+    <span class="date">prije oko 2 milijuna godina</span>
+    <h2>Vatra mijenja sve 🔥</h2>
+    <div class="scene" style="--sky:linear-gradient(#1b2547,#3a2a4a)">
+      <div class="e" style="right:10%;top:10px;font-size:40px">🌙</div>
+      <div class="e flick" style="left:50%;bottom:20px;margin-left:-45px;font-size:90px">🔥</div>
+      <div class="e flee" style="right:8%;bottom:30px;font-size:54px">🐺</div>
+      <div class="e fade" style="--d:1s;left:14%;bottom:30px;font-size:44px">🍖</div>
+      <div class="e bob" style="left:26%;bottom:26px;font-size:50px">🧍</div>
+    </div>
+    <p>Vatra se u prirodi javljala kad bi <b>udario grom</b>. Kasnije su je ljudi znali sami upaliti: <b>trljali</b> su drvo o drvo ili <b>kresali</b> kamen o kamen.</p>
+    <p>Čemu je služila? 🔥 <b>grijala</b> je špilju, 💡 <b>osvjetljavala</b> je, 🐺 <b>plašila je zvijeri</b> i 🍖 na njoj se <b>pripremala hrana</b> (bolja prehrana).</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Vatru su palili <b>trljanjem drva</b> ili <b>kresanjem kamena</b>.</div>
+  </section>
+
+  <!-- 4 SEOBA -->
+  <section class="slide" data-era="stone">
+    <span class="date">prije oko 1,8 milijuna godina</span>
+    <h2>Selidba iz Afrike 🗺️</h2>
+    <div class="scene" style="--sky:#bfe4ff;padding:0">
+      <svg viewBox="0 0 400 210" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Pojednostavljena karta: strelice iz Afrike prema Europi i Aziji">
+        <path d="M185 98 C205 92 230 100 240 118 C246 140 236 170 218 190 C204 200 190 190 184 170 C176 150 172 120 185 98Z" fill="#e0a64d" stroke="#8a5a1a" stroke-width="2"/>
+        <path d="M168 40 C190 20 250 18 300 28 C350 36 388 56 388 84 C386 104 340 108 300 100 C270 112 250 96 230 92 C205 90 190 92 172 84 C160 70 158 52 168 40Z" fill="#8cc474" stroke="#3f7d2f" stroke-width="2"/>
+        <text x="200" y="165" font-size="13" font-weight="800" fill="#5a3a0c" transform="rotate(-70 200 150)">AFRIKA</text>
+        <text x="190" y="58" font-size="12" font-weight="800" fill="#1e4d12">EUROPA</text>
+        <text x="300" y="66" font-size="12" font-weight="800" fill="#1e4d12">AZIJA</text>
+        <path class="dash" d="M212 120 C214 100 205 84 196 70" fill="none" stroke="#e4572e" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"/>
+        <path class="dash" d="M222 118 C250 100 280 92 330 76" fill="none" stroke="#e4572e" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"/>
+        <circle r="6" fill="#e4572e"><animateMotion dur="3s" repeatCount="indefinite" path="M212 120 C214 100 205 84 196 70"/></circle>
+        <circle r="6" fill="#e4572e"><animateMotion dur="4s" repeatCount="indefinite" path="M222 118 C250 100 280 92 330 76"/></circle>
+      </svg>
+    </div>
+    <p>U jednom razdoblju zatopljenja <b>uspravni čovjek</b> krenuo je prvi put u <b>Aziju i Europu</b>. Mogao je dugo hodati i trčati, a pratio je životinje koje je lovio.</p>
+    <p>Kasnije se u Africi pojavio <b>moderni čovjek</b> (prije oko 160 000 godina). Europu je naselio prije oko <b>40 000</b> godina. U ledeno doba more je bilo niže pa su se morski prolazi pretvorili u <b>kopno</b>. <b>Amerika</b> je naseljena posljednja.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Prva seoba iz Afrike u Aziju i Europu: <b>uspravni čovjek, prije 1,8 mil. god.</b></div>
+  </section>
+
+  <!-- 5 NEANDERTALAC -->
+  <section class="slide" data-era="stone">
+    <span class="date">od oko 300 000 do 33 000 god. pr. Kr. · Europa</span>
+    <h2>Neandertalac 🧊</h2>
+    <div class="scene" style="--sky:linear-gradient(#cfe8f7,#eef7fc)">
+      <div class="e snow" style="--t:4s;--d:0s;left:8%;font-size:22px">❄️</div>
+      <div class="e snow" style="--t:5s;--d:1s;left:24%;font-size:18px">❄️</div>
+      <div class="e snow" style="--t:3.8s;--d:2s;left:40%;font-size:24px">❄️</div>
+      <div class="e snow" style="--t:5.5s;--d:.5s;left:58%;font-size:18px">❄️</div>
+      <div class="e snow" style="--t:4.4s;--d:1.7s;left:74%;font-size:22px">❄️</div>
+      <div class="e snow" style="--t:5.2s;--d:2.6s;left:90%;font-size:20px">❄️</div>
+      <div class="e bob" style="left:24%;bottom:22px;font-size:70px">🧔</div>
+      <div class="e bob" style="left:50%;bottom:22px;font-size:62px;animation-delay:.4s">🧔</div>
+      <div class="e fade" style="--d:.4s;right:10%;top:14px;background:#fff;border-radius:14px;padding:6px 10px;font-weight:800;color:#2b2118;font-size:15px;text-align:center">Krapina<br><span style="font-size:26px;color:#e4572e" data-count="80">0</span> <span style="font-size:12px">neandertalaca</span></div>
+    </div>
+    <p>Neandertalci su bili <b>snažni i zdepasti</b> (1,6 do 1,7 m) jer su živjeli u hladnoj Europi. Ime nose po <b>Neandertalu</b> u Njemačkoj, a najmlađi ostatci su iz špilje <b>Vindije</b> kod Varaždina.</p>
+    <p>Bili su prvi koji su <b>sahranjivali mrtve</b> i znali su <b>govoriti</b>. U Hrvatskoj je poznata <b>Krapina</b>: 1899. ih je na Hušnjakovu brdu otkrio <b>Dragutin Gorjanović-Kramberger</b>. Tamo je živjela zajednica od <b>osamdesetak</b> neandertalaca koji su se brinuli i o bolesnima 💛.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Neandertalac: <b>prvi je sahranjivao mrtve</b>, znao je govoriti. Krapina = nalazište u Hrvatskoj.</div>
+  </section>
+
+  <!-- 6 KROMANJONAC -->
+  <section class="slide" data-era="stone">
+    <span class="date">prije oko 40 000 godina</span>
+    <h2>Kromanjonac, to smo (skoro) mi 😎</h2>
+    <div class="scene" style="--sky:linear-gradient(#3b2b22,#6a4a36)">
+      <div class="e pop" style="--d:.4s;left:8%;top:18px;font-size:54px">🐎</div>
+      <div class="e pop" style="--d:1.2s;left:36%;top:30px;font-size:54px">🦌</div>
+      <div class="e pop" style="--d:2s;left:64%;top:14px;font-size:54px">🐂</div>
+      <div class="e pop" style="--d:2.8s;left:84%;top:90px;font-size:34px">🖐️</div>
+      <div class="e" style="left:10%;bottom:16px;font-size:56px">🧑</div>
+      <div class="e shoot" style="left:22%;bottom:52px;font-size:34px">🏹</div>
+    </div>
+    <p><b>Suvremeni čovjek</b> pojavio se u istočnoj Africi i proširio na sve kontinente. U Europi ga zovemo <b>kromanjonac</b> (po špilji Cro-Magnon u Francuskoj). Pametniji mozak = <b>bolje kameno oruđe i oružje</b>.</p>
+    <p>Prvi su umjetnici! 🎨 Slikali su po zidovima špilja (<b>Altamira, Lascaux</b>): <b>goveda, konje i jelene</b>, a ponekad i otisak šake. Klesali su i male figurice, tzv. <b>Venere</b> (najpoznatija je Willendorfska).</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Špiljsko slikarstvo prikazuje najčešće <b>goveda, konje i jelene</b>. Ljudi su na slikama rijetki.</div>
+  </section>
+
+  <!-- 7 NOMAD -> SJEDILAC -->
+  <section class="slide" data-era="stone">
+    <span class="date">oko 11. tisućljeća pr. Kr. · Plodni polumjesec</span>
+    <h2>Veliki zaokret: nomad postaje seljak 🌾</h2>
+    <div class="scene" style="--sky:linear-gradient(#cfeaff,#fdf0c8 75%,#9fcf74 75%)">
+      <div class="e nm nf" style="left:4%;bottom:42px;font-size:56px">🚶</div>
+      <div class="e ls1" style="left:44%;bottom:44px;font-size:60px">🛖</div>
+      <div class="e ls2" style="left:62%;bottom:38px;font-size:44px">🌾</div>
+      <div class="e ls2" style="left:72%;bottom:38px;font-size:44px">🌾</div>
+      <div class="e ls3" style="left:80%;bottom:40px;font-size:44px">🐑</div>
+      <div class="e ls4" style="left:26%;bottom:40px;font-size:46px">🧑‍🌾</div>
+    </div>
+    <p>Dotad su ljudi bili <b>nomadi</b>: stalno u pokretu za hranom, u špiljama i privremenim skloništima. Onda je završilo ledeno doba i dogodila se <b>neolitička revolucija</b>.</p>
+    <p>Ljudi su naučili <b>uzgajati biljke</b> (ratarstvo) i <b>pripitomiti životinje</b> (stočarstvo: najprije ovce i koze, pa svinje, goveda, konji). Hrana je rasla na jednom mjestu, pa su se <b>naselili</b>: nastalo je <b>sjedilačko naselje</b>. Prvi grad na svijetu bio je <b>Jerihon</b> (oko 9000. pr. Kr.).</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Nomad → <b>sjedilac</b>. Zbog <b>poljodjelstva i stočarstva</b> nastaju <b>stalna naselja</b>. Počelo je na <b>Plodnom polumjesecu</b>.</div>
+  </section>
+
+  <!-- 8 NASTAMBE I KERAMIKA -->
+  <section class="slide" data-era="stone">
+    <span class="date">mlađe kameno doba (neolit)</span>
+    <h2>Kuće, lonci i glačani kamen 🏺</h2>
+    <div class="cards" style="margin-top:8px">
+      <div class="c"><span class="big">🛖</span><b>Koliba</b><small>zidovi od gline ili pruća, krov od slame</small></div>
+      <div class="c"><span class="big">🕳️</span><b>Zemunica</b><small>jama ukopana u zemlju, jedna prostorija</small></div>
+      <div class="c"><span class="big">🏠</span><b>Sojenica</b><small>na drvenim stupovima iznad vode</small></div>
+      <div class="c"><span class="big">🏺</span><b>Keramika</b><small>glina → oblikovanje → pečenje</small></div>
+    </div>
+    <p>Gline je bilo svugdje. Posude se oblikuju <b>rukom</b>, kasnije <b>lončarskim kolom</b>, pa se peku u peći (oko 900 °C). Ukrašavale su se <b>prije pečenja</b>: slikanjem, utiskivanjem, bojenjem, urezivanjem.</p>
+    <p>U Hrvatskoj su zajednice imale različitu keramiku pa ih zovemo <b>kulture</b>: <b>sopotska</b> (Slavonija) i <b>danilska</b> (jadransko priobalje). Kamen se sad i <b>glačao</b> pa su oruđa bila finija.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Keramika se radi od <b>gline</b> i peče. Sopotska kultura = Slavonija, danilska = more.</div>
+  </section>
+
+  <!-- 9 METAL: KAKO SE RADI -->
+  <section class="slide" data-era="metal">
+    <span class="date">oko 5000. pr. Kr. · početak metalnog doba</span>
+    <h2>Kako je nastajalo metalno oruđe 🔨</h2>
+    <div class="scene" style="--sky:linear-gradient(#2a2f3a,#4a3d38)">
+      <div class="e bob" style="left:8%;top:60px;font-size:60px">⛏️</div>
+      <div class="e flick" style="left:34%;top:56px;font-size:70px">🔥</div>
+      <div class="e fade" style="--d:.5s;left:60%;top:70px;font-size:54px">🫗</div>
+      <div class="e pop" style="--d:1s;left:82%;top:60px;font-size:54px">⚔️</div>
+      <div class="e" style="left:6%;bottom:12px;font-size:13px;font-weight:800;color:#fff">1 ruda</div>
+      <div class="e" style="left:32%;bottom:12px;font-size:13px;font-weight:800;color:#fff">2 taljenje</div>
+      <div class="e" style="left:56%;bottom:12px;font-size:13px;font-weight:800;color:#fff">3 kalup</div>
+      <div class="e" style="left:78%;bottom:12px;font-size:13px;font-weight:800;color:#fff">4 glačanje</div>
+    </div>
+    <p>Metal je čovjek najprije našao <b>slučajno na površini zemlje</b>, a kasnije ga je kopao u <b>rudnicima</b>. Prvi je bio <b>bakar</b>. Najprije se samo <b>kovao</b> (sjekire, čekići).</p>
+    <p>Pametnije je bilo ovako: <b>rastaliti</b> metal u talioničkoj peći na vrlo visokoj temperaturi → <b>uliti</b> tekući metal u <b>kalup</b> (kameni ili keramički) → kad se ohladi, <b>brusiti i glačati</b>. Kalup je oblik u koji se ulijeva rastaljeni metal.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Redoslijed: <b>taljenje → lijevanje u kalupe → brušenje i glačanje</b>. Prvi metal: <b>bakar</b>.</div>
+  </section>
+
+  <!-- 10 TRI METALNA DOBA -->
+  <section class="slide" data-era="metal">
+    <span class="date">metalno doba ima tri dijela</span>
+    <h2>Bakreno → brončano → željezno</h2>
+    <div class="eras3">
+      <div class="x pop" style="--d:.1s"><span class="big">🟠</span><b>Bakreno</b><small>eneolitik<br>bakar je mekan</small></div>
+      <div class="x pop" style="--d:.5s"><span class="big">🥉</span><b>Brončano</b><small>bakar + kositar = <b>bronca</b> (čvršća)</small></div>
+      <div class="x pop" style="--d:.9s"><span class="big">⚙️</span><b>Željezno</b><small>najčvršće oruđe i oružje</small></div>
+    </div>
+    <div class="scene" style="--sky:linear-gradient(90deg,#e8a35a,#b9b9b9 55%,#6c7280);height:90px">
+      <div class="e fade" style="--d:.3s;left:6%;top:30px;font-size:30px">🪙 ➜ 🗡️ ➜ 🪓</div>
+      <div class="e fade" style="--d:.9s;right:6%;top:30px;font-size:30px;color:#fff">🛡️ ⚔️</div>
+    </div>
+    <p>Čovjek je u svakom koraku tražio <b>tvrđi metal</b>. Bakru je dodao <b>kositar</b> i dobio <b>broncu</b>. Čvršće oruđe i oružje značilo je bolji rad, ali i jače ratnike.</p>
+    <p>U <b>željezno doba</b> najnapredniji su bili <b>Kelti</b> (o njima malo kasnije). Vučedolska kultura iz Hrvatske pripada <b>bakrenom dobu</b>.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Redoslijed: <b>bakreno, brončano, željezno</b> doba. Bronca = bakar + kositar.</div>
+    <p class="note">Točne godine početka brončanog i željeznog doba razlikuju se po područjima. Provjeri s učiteljicom što ona traži. Iz udžbenika znamo početak metala (oko 5000. pr. Kr.) i da se vučedolska kultura razvijala u 3. tisućljeću pr. Kr.</p>
+  </section>
+
+  <!-- 11 POSLJEDICE -->
+  <section class="slide" data-era="metal">
+    <span class="date">što je metal promijenio</span>
+    <h2>Metal mijenja društvo 🚀</h2>
+    <div class="cards">
+      <div class="c pop" style="--d:.1s"><span class="big">⚒️</span><b>Nova zanimanja</b><small>rudar, kovač, trgovac</small></div>
+      <div class="c pop" style="--d:.5s"><span class="big">🐪</span><b>Trgovina</b><small>trgovci putuju na daleko i bogate se</small></div>
+      <div class="c pop" style="--d:.9s"><span class="big">⚔️</span><b>Ratovi</b><small>bolje oružje, drukčije ratovanje</small></div>
+      <div class="c pop" style="--d:1.3s"><span class="big">👑</span><b>Prve države</b><small>ratnici i njihove obitelji postaju vladari</small></div>
+    </div>
+    <p>Neki su postali bogati i moćni: <b>ratnici i njihove obitelji</b> vladali su područjima, pa su nastale <b>prve države</b>. Plemena su prerasla u <b>narode</b>.</p>
+    <p>Ratovi su pokretali <b>seobe</b> 🚶‍♀️🚶. Narodi su se miješali, neke su države propale, a nove su nastale.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Metal je donio <b>nova zanimanja, širu trgovinu, drukčije ratovanje i prve države</b>.</div>
+  </section>
+
+  <!-- 12 VUČEDOL I KELTI -->
+  <section class="slide" data-era="metal">
+    <span class="date">3. tisućljeće pr. Kr. · kod nas</span>
+    <h2>Vučedol i Kelti 🕊️</h2>
+    <div class="scene" style="--sky:linear-gradient(#f3ddb8,#d9b98a)">
+      <div class="e flick" style="left:12%;top:40px;font-size:96px;animation-duration:2.4s">🕊️</div>
+      <div class="e fade" style="--d:.4s;left:48%;top:20px;background:#fff;color:#2b2118;border-radius:12px;padding:6px 10px;font-weight:800;font-size:14px;line-height:1.3">tamna posuda<br>bijeli ukrasi</div>
+      <div class="e" style="left:50%;top:100px;font-size:36px">🌱 ☀️ 🍂 ❄️</div>
+      <div class="e fade" style="--d:1s;left:50%;top:150px;font-size:12px;font-weight:800;color:#2b2118">4 pojasa = 4 godišnja doba</div>
+    </div>
+    <p><b>Vučedol</b> je kod Vukovara. Tamo su se pridošlice s istoka pomiješale s lokalnim stanovništvom i donijele <b>tehniku obrade metala</b>, pa je Vučedol postao <b>metalurško središte</b>. <b>Vučedolska golubica</b> (keramička boca u obliku ptice, čuva se u Zagrebu) najpoznatiji je predmet. Posuda iz oko 2600. pr. Kr. smatra se <b>prvim europskim kalendarom</b>.</p>
+    <p><b>Kelti</b> su bili nomadi i ratnici, najnapredniji u željeznom dobu. Donijeli su <b>lončarsko kolo</b>, a svećenici su im bili <b>druidi</b>.</p>
+    <div class="tip"><b class="h">ZAPAMTI!</b>Vučedol = bakreno doba, golubica, kalendar. Kelti = željezno doba, lončarsko kolo, druidi.</div>
+  </section>
+
+  <!-- 13 LANAC -->
+  <section class="slide" data-era="metal">
+    <span class="date">sve na jednom mjestu</span>
+    <h2>Lanac: što je do čega dovelo 🔗</h2>
+    <div class="chain">
+      <div class="st fade" style="--d:.1s"><span class="i">🪨</span>bolje oruđe i vatra</div><div class="ar">▼</div>
+      <div class="st fade" style="--d:.5s"><span class="i">🌾</span>uzgoj biljaka i životinja (ratarstvo, stočarstvo)</div><div class="ar">▼</div>
+      <div class="st fade" style="--d:.9s"><span class="i">🏘️</span>sjedilački život i stalna naselja</div><div class="ar">▼</div>
+      <div class="st fade" style="--d:1.3s"><span class="i">🏺</span>više hrane, keramika, obrt</div><div class="ar">▼</div>
+      <div class="st fade" style="--d:1.7s"><span class="i">🔨</span>metal: taljenje i lijevanje</div><div class="ar">▼</div>
+      <div class="st fade" style="--d:2.1s"><span class="i">🐪</span>trgovina i bogatstvo</div><div class="ar">▼</div>
+      <div class="st fade" style="--d:2.5s"><span class="i">⚔️</span>oružje, ratovi, seobe</div><div class="ar">▼</div>
+      <div class="st fade" style="--d:2.9s"><span class="i">👑</span>vladari i prve države</div>
+    </div>
+  </section>
+
+  <!-- 14 TEASER -->
+  <section class="slide" data-era="intro">
+    <div class="scene" style="--sky:linear-gradient(#ffe9b8,#bfe4ff)">
+      <div class="e bob" style="left:50%;top:30px;margin-left:-55px;font-size:110px">🏛️</div>
+      <div class="e" style="left:0;right:0;bottom:0;height:44px;background:#4aa3d8;opacity:.9"></div>
+      <div class="e" style="left:8%;bottom:10px;font-size:24px">🌊 🌊 🌊 🌊 🌊 🌊</div>
+    </div>
+    <h1>Bravo, stigla/o si! 🎉</h1>
+    <p>Prešli smo put od <b>Lucy</b> do <b>prvih država</b>. Prije nego što ti ljudi nauče pisati i izgrade velike gradove uz rijeke, ostalo je samo još jedno poglavlje.</p>
+    <p><b>Sljedeća stanica: prve civilizacije</b> 🌊 Nil, Eufrat i Tigris, Ind, Žuta rijeka…</p>
+    <div class="tip"><b class="h">SAD JE VRIJEME ZA KVIZ</b>Otvori kviz „Povijest 5“ i provjeri koliko si zapamtila/o.</div>
+  </section>
+
+  </div></div>
+  <nav>
+    <button id="prev" aria-label="Natrag">← Natrag</button>
+    <button id="next">Dalje →</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  var track=document.getElementById('track'),
+      slides=[].slice.call(document.querySelectorAll('.slide')),
+      bar=document.getElementById('bar'),
+      prev=document.getElementById('prev'),next=document.getElementById('next'),
+      cnt=document.getElementById('cnt'),
+      pS=document.getElementById('pStone'),pM=document.getElementById('pMetal'),
+      cur=0,dots=[];
+  slides.forEach(function(s,i){
+    var d=document.createElement('i');
+    d.setAttribute('role','button');d.setAttribute('aria-label','Stanica '+(i+1));
+    d.onclick=function(){go(i)};
+    bar.appendChild(d);dots.push(d);
+  });
+  function countUp(el){
+    var to=+el.getAttribute('data-count'),t0=null;
+    function f(t){if(!t0)t0=t;var p=Math.min((t-t0)/1500,1);el.textContent=Math.round(to*p);if(p<1)requestAnimationFrame(f);}
+    el.textContent='0';requestAnimationFrame(f);
+  }
+  function go(n){
+    n=Math.max(0,Math.min(slides.length-1,n));
+    cur=n;
+    track.style.transform='translateX('+(-100*n)+'%)';
+    slides.forEach(function(s,i){
+      var on=i===n;
+      if(on){ // restart animacije
+        s.classList.remove('on');void s.offsetWidth;s.classList.add('on');
+        s.scrollTop=0;
+        [].forEach.call(s.querySelectorAll('[data-count]'),countUp);
+      } else s.classList.remove('on');
+      s.setAttribute('aria-hidden',on?'false':'true');
+    });
+    dots.forEach(function(d,i){d.className=i<n?'done':(i===n?'cur':'')});
+    var era=slides[n].getAttribute('data-era');
+    pS.className='pill stone'+(era==='stone'?' on':'');
+    pM.className='pill metal'+(era==='metal'?' on':'');
+    cnt.textContent=(n+1)+' / '+slides.length;
+    prev.disabled=n===0;
+    next.textContent=n===slides.length-1?'Od početka ↺':(n===0?'Kreni →':'Dalje →');
+    try{history.replaceState(null,'','#'+(n+1))}catch(e){}
+  }
+  prev.onclick=function(){go(cur-1)};
+  next.onclick=function(){go(cur===slides.length-1?0:cur+1)};
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1);
+  });
+  var vp=document.getElementById('viewport'),sx=0,sy=0,tracking=false;
+  vp.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;tracking=true},{passive:true});
+  vp.addEventListener('touchend',function(e){
+    if(!tracking)return;tracking=false;
+    var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)go(cur+(dx<0?1:-1));
+  },{passive:true});
+  var h=parseInt((location.hash||'').slice(1),10);
+  go(h>0?h-1:0);
+})();
+</script>
+</body>
+</html>

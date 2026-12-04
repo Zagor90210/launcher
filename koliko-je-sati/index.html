@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What Time Is It? ⏰</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f5f4f0;
+  color: #2c2c2a;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+}
+#app {
+  width: 100%;
+  max-width: 560px;
+}
+h1 { font-size: 22px; font-weight: 600; color: #2c2c2a; }
+p.sub { font-size: 14px; color: #888780; margin-top: 4px; }
+.title-bar { text-align: center; margin-bottom: 1.5rem; }
+
+.level-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+.level-card {
+  background: #fff;
+  border: 1.5px solid #d3d1c7;
+  border-radius: 12px;
+  padding: 0.9rem 0.5rem;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.level-card:hover { border-color: #888780; transform: translateY(-2px); }
+.level-card.selected { border-color: #1d9e75; background: #e1f5ee; }
+.level-card .emoji { font-size: 26px; margin-bottom: 6px; }
+.level-card .lname { font-size: 14px; font-weight: 600; color: #2c2c2a; }
+.level-card .ldesc { font-size: 11px; color: #888780; margin-top: 3px; line-height: 1.4; }
+
+.mode-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode-btn {
+  background: #fff;
+  border: 1px solid #d3d1c7;
+  border-radius: 12px;
+  padding: 1rem 1rem;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mode-btn:hover { border-color: #888780; background: #f5f4f0; }
+.mode-btn .micon { font-size: 20px; margin-bottom: 5px; }
+.mode-btn .mname { font-size: 14px; font-weight: 600; color: #2c2c2a; }
+.mode-btn .mdesc { font-size: 11px; color: #888780; margin-top: 2px; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+.back-btn {
+  font-size: 13px; color: #888780; cursor: pointer;
+  margin-bottom: 1rem; display: inline-block; background: none; border: none;
+}
+.back-btn:hover { color: #2c2c2a; }
+
+.clock-wrap { display: flex; justify-content: center; margin: 0.75rem 0; }
+canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; }
+canvas.draggable { cursor: grab; touch-action: none; }
+
+.time-display {
+  text-align: center;
+  padding: 0.9rem;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #d3d1c7;
+  margin: 0.6rem 0;
+}
+.time-english { font-size: 21px; font-weight: 600; color: #2c2c2a; }
+.time-digital { font-size: 13px; color: #888780; margin-top: 3px; }
+
+.learn-note {
+  text-align: center;
+  font-size: 13px;
+  color: #888780;
+  min-height: 18px;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0 0.5rem;
+}
+.learn-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; }
+.nav-btn {
+  background: #fff;
+  border: 1px solid #d3d1c7;
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  color: #2c2c2a;
+  transition: background 0.1s;
+}
+.nav-btn:hover { background: #f5f4f0; }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.progress-text { font-size: 13px; color: #888780; }
+
+.quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.quiz-mode-label { font-size: 13px; color: #888780; }
+.score-pill {
+  background: #fff;
+  border: 1px solid #d3d1c7;
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 13px;
+  color: #888780;
+}
+.score-pill span { font-weight: 600; color: #2c2c2a; }
+
+.quiz-question { text-align: center; font-size: 15px; color: #888780; margin-bottom: 0.4rem; }
+.quiz-question strong { color: #2c2c2a; font-size: 18px; font-weight: 600; display: block; margin-top: 4px; }
+
+.options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 0.75rem 0; }
+.option-btn {
+  background: #fff;
+  border: 1px solid #d3d1c7;
+  border-radius: 8px;
+  padding: 16px 10px;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  color: #2c2c2a;
+  line-height: 1.4;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 54px;
+}
+.option-btn:hover:not(:disabled) { border-color: #888780; background: #f5f4f0; }
+.option-btn.correct { background: #e1f5ee; border-color: #1d9e75; color: #085041; font-weight: 600; }
+.option-btn.wrong { background: #faece7; border-color: #d85a30; color: #4a1b0c; }
+.option-btn:disabled { cursor: default; }
+
+.set-clock-prompt {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: #2c2c2a;
+  margin: 0.5rem 0;
+  background: #fff;
+  padding: 0.9rem;
+  border-radius: 10px;
+  border: 1px solid #d3d1c7;
+}
+.set-clock-hint { text-align: center; font-size: 12px; color: #888780; margin-bottom: 0.4rem; }
+
+.check-btn {
+  width: 100%;
+  padding: 13px;
+  background: #fff;
+  border: 1px solid #d3d1c7;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+  color: #2c2c2a;
+  transition: all 0.15s;
+  margin-top: 0.5rem;
+  font-family: inherit;
+}
+.check-btn:hover:not(:disabled) { background: #f5f4f0; border-color: #888780; }
+.check-btn:disabled { opacity: 0.4; cursor: default; }
+
+.feedback-msg {
+  text-align: center;
+  padding: 11px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-top: 0.6rem;
+  font-weight: 500;
+}
+.feedback-msg.good { background: #e1f5ee; color: #085041; }
+.feedback-msg.bad { background: #faece7; color: #4a1b0c; }
+
+.next-q-btn {
+  width: 100%;
+  padding: 11px;
+  margin-top: 0.5rem;
+  border: 1px solid #d3d1c7;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  color: #2c2c2a;
+  font-family: inherit;
+}
+.next-q-btn:hover { background: #f5f4f0; }
+
+.result-screen { text-align: center; padding: 2rem 0; }
+.result-screen .big-score { font-size: 52px; font-weight: 700; margin: 0.75rem 0; color: #2c2c2a; }
+.result-screen .grade { font-size: 16px; color: #888780; margin-bottom: 1.5rem; }
+.restart-btn {
+  padding: 11px 28px;
+  border: 1px solid #d3d1c7;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  color: #2c2c2a;
+  margin: 5px;
+  font-family: inherit;
+}
+.restart-btn:hover { background: #f5f4f0; }
+
+@media (prefers-color-scheme: dark) {
+  body { background: #1a1a18; color: #f1efe8; }
+  h1 { color: #f1efe8; }
+  .level-card, .mode-btn, .time-display, .score-pill, .set-clock-prompt,
+  .option-btn, .check-btn, .next-q-btn, .restart-btn, .nav-btn {
+    background: #2c2c2a; border-color: #444441; color: #f1efe8;
+  }
+  .level-card.selected { background: #085041; border-color: #1d9e75; }
+  .option-btn.correct { background: #085041; border-color: #1d9e75; color: #9fe1cb; }
+  .option-btn.wrong { background: #4a1b0c; border-color: #d85a30; color: #f5c4b3; }
+  .feedback-msg.good { background: #085041; color: #9fe1cb; }
+  .feedback-msg.bad { background: #4a1b0c; color: #f5c4b3; }
+  .level-card:hover, .mode-btn:hover, .option-btn:hover:not(:disabled),
+  .check-btn:hover:not(:disabled), .next-q-btn:hover, .restart-btn:hover, .nav-btn:hover {
+    background: #444441;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="screen-menu" class="screen active">
+    <div class="title-bar">
+      <h1>What time is it? ⏰</h1>
+      <p class="sub">Nauči kako reći vrijeme na engleskom jeziku</p>
+    </div>
+    <div class="level-cards">
+      <div class="level-card selected" onclick="selectLevel('beginner', this)">
+        <div class="emoji">🌱</div>
+        <div class="lname">Početnik</div>
+        <div class="ldesc">o'clock, half past, quarter past/to</div>
+      </div>
+      <div class="level-card" onclick="selectLevel('medium', this)">
+        <div class="emoji">⭐</div>
+        <div class="lname">Srednji</div>
+        <div class="ldesc">+ five, ten, twenty past/to...</div>
+      </div>
+      <div class="level-card" onclick="selectLevel('advanced', this)">
+        <div class="emoji">🚀</div>
+        <div class="lname">Napredni</div>
+        <div class="ldesc">Sve minute, nasumično</div>
+      </div>
+    </div>
+    <div class="mode-btns">
+      <div class="mode-btn" onclick="startLearn()">
+        <div class="micon">📖</div>
+        <div class="mname">Učenje</div>
+        <div class="mdesc">Pogledaj primjere s objašnjenjem</div>
+      </div>
+      <div class="mode-btn" onclick="startQuiz('read')">
+        <div class="micon">❓</div>
+        <div class="mname">Kviz: Pročitaj sat</div>
+        <div class="mdesc">Odaberi točan engleski izraz</div>
+      </div>
+      <div class="mode-btn" onclick="startQuiz('set')">
+        <div class="micon">🎯</div>
+        <div class="mname">Kviz: Postavi sat</div>
+        <div class="mdesc">Povuci kazaljke na točno vrijeme</div>
+      </div>
+      <div class="mode-btn" onclick="startQuiz('mixed')">
+        <div class="micon">🔀</div>
+        <div class="mname">Mješoviti kviz</div>
+        <div class="mdesc">Kombinacija oba tipa pitanja</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-learn" class="screen">
+    <button class="back-btn" onclick="goHome()">← Natrag</button>
+    <div class="clock-wrap"><canvas id="clock-learn" width="220" height="220"></canvas></div>
+    <div class="time-display">
+      <div class="time-english" id="learn-english"></div>
+      <div class="time-digital" id="learn-digital"></div>
+    </div>
+    <div class="learn-note" id="learn-note"></div>
+    <div class="learn-nav">
+      <button class="nav-btn" id="prev-btn" onclick="learnPrev()">← Prethodni</button>
+      <span class="progress-text" id="learn-progress"></span>
+      <button class="nav-btn" id="next-btn" onclick="learnNext()">Sljedeći →</button>
+    </div>
+  </div>
+
+  <div id="screen-quiz" class="screen">
+    <button class="back-btn" onclick="goHome()">← Natrag</button>
+    <div class="quiz-header">
+      <span class="quiz-mode-label" id="quiz-mode-label"></span>
+      <div class="score-pill">Točno: <span id="score-good">0</span> / <span id="score-total">0</span></div>
+    </div>
+    <div id="quiz-read-block">
+      <div class="quiz-question">Koliko je sati? <strong id="q-digital"></strong></div>
+      <div class="clock-wrap"><canvas id="clock-quiz" width="220" height="220"></canvas></div>
+      <div class="options-grid" id="options-container"></div>
+    </div>
+    <div id="quiz-set-block" style="display:none;">
+      <div class="set-clock-prompt" id="set-prompt"></div>
+      <div class="set-clock-hint">Povuci kazaljke mišem (ili prstom) na točno vrijeme</div>
+      <div class="clock-wrap"><canvas id="clock-drag" width="220" height="220" class="draggable"></canvas></div>
+      <div class="time-display" style="margin:0.5rem 0;">
+        <div class="time-english" id="drag-english"></div>
+      </div>
+      <button class="check-btn" id="check-btn" onclick="checkSetClock()">Provjeri ✓</button>
+    </div>
+    <div class="feedback-msg" id="feedback" style="display:none;"></div>
+    <button class="next-q-btn" id="next-q" style="display:none;" onclick="nextQuestion()">Sljedeće pitanje →</button>
+    <div id="result-block" class="result-screen" style="display:none;">
+      <div style="font-size:18px;color:#888780;">Gotovo! Rezultat:</div>
+      <div class="big-score" id="final-score"></div>
+      <div class="grade" id="final-grade"></div>
+      <button class="restart-btn" onclick="restartQuiz()">Ponovi isti kviz</button>
+      <button class="restart-btn" onclick="goHome()">Promijeni razinu</button>
+    </div>
+  </div>
+
+</div>
+<script>
+const TAU = Math.PI * 2;
+let currentLevel = 'beginner';
+let quizMode = 'read';
+let learnList = [], learnIdx = 0;
+let quizItems = [], quizIdx = 0;
+let scoreGood = 0, scoreTotal = 0;
+let dragHours = 3, dragMinutes = 0;
+let isDragging = false, dragTarget = null;
+
+function isDark() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function timeToEnglish(h, m) {
+  const hours = ['twelve','one','two','three','four','five','six','seven','eight','nine','ten','eleven'];
+  const mins5 = {5:'five',10:'ten',15:'quarter',20:'twenty',25:'twenty-five',30:'half'};
+  h = h % 12;
+  if (m === 0) return "It's " + hours[h] + " o'clock";
+  if (m === 15) return "It's quarter past " + hours[h];
+  if (m === 30) return "It's half past " + hours[h];
+  if (m === 45) return "It's quarter to " + hours[(h+1)%12];
+  if (m < 30) {
+    const word = mins5[m] || (m + ' minutes');
+    return "It's " + word + " past " + hours[h];
+  } else {
+    const left = 60 - m;
+    const word = mins5[left] || (left + ' minutes');
+    return "It's " + word + " to " + hours[(h+1)%12];
+  }
+}
+
+function timeToNote(h, m) {
+  if (m === 0) return 'Puna ura — koristimo "o\'clock"';
+  if (m === 15) return '"Quarter past" = četvrt iza pune ure';
+  if (m === 30) return '"Half past" = pola ure';
+  if (m === 45) return '"Quarter to" = četvrt do sljedeće ure';
+  if (m < 30) return m + ' minuta IZA — koristimo "past"';
+  return (60-m) + ' minuta DO sljedeće ure — koristimo "to"';
+}
+
+function pad(n) { return n < 10 ? '0'+n : ''+n; }
+
+function generateTimes(level) {
+  const times = [];
+  if (level === 'beginner') {
+    for (let h = 1; h <= 12; h++) [0,15,30,45].forEach(m => times.push([h,m]));
+  } else if (level === 'medium') {
+    for (let h = 1; h <= 12; h++) [0,5,10,15,20,25,30,35,40,45,50,55].forEach(m => times.push([h,m]));
+  } else {
+    for (let h = 1; h <= 12; h++) for (let m = 0; m < 60; m++) times.push([h,m]);
+  }
+  return times;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function drawClock(canvas, hours, minutes) {
+  const dpr = window.devicePixelRatio || 1;
+  const size = 220;
+  if (canvas.width !== size * dpr) {
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + 'px';
+    canvas.style.height = size + 'px';
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const W = size, H = size;
+  const cx = W/2, cy = H/2, r = W*0.44;
+  ctx.clearRect(0, 0, W, H);
+
+  const dark = isDark();
+  const faceCol   = dark ? '#2c2c2a' : '#f8f7f4';
+  const borderCol = dark ? '#888780' : '#b4b2a9';
+  const numCol    = dark ? '#d3d1c7' : '#5f5e5a';
+  const tickCol   = dark ? '#888780' : '#b4b2a9';
+  const hHandCol  = dark ? '#f1efe8' : '#2c2c2a';
+  const mHandCol  = dark ? '#9fe1cb' : '#0f6e56';
+  const dotCol    = dark ? '#f1efe8' : '#2c2c2a';
+
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,TAU);
+  ctx.fillStyle = faceCol; ctx.fill();
+  ctx.strokeStyle = borderCol; ctx.lineWidth = 1.5; ctx.stroke();
+
+  for (let i = 0; i < 60; i++) {
+    const a = (i/60)*TAU - Math.PI/2;
+    const isH = i%5===0;
+    const len = isH ? r*0.12 : r*0.05;
+    const outer = r*0.92;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*outer, cy+Math.sin(a)*outer);
+    ctx.lineTo(cx+Math.cos(a)*(outer-len), cy+Math.sin(a)*(outer-len));
+    ctx.strokeStyle = isH ? borderCol : tickCol;
+    ctx.lineWidth = isH ? 1.5 : 0.8;
+    ctx.stroke();
+  }
+
+  const nums = ['12','1','2','3','4','5','6','7','8','9','10','11'];
+  ctx.font = '600 ' + Math.round(r*0.17) + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  ctx.fillStyle = numCol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  nums.forEach((n,i) => {
+    const a = (i/12)*TAU - Math.PI/2;
+    ctx.fillText(n, cx+Math.cos(a)*r*0.73, cy+Math.sin(a)*r*0.73);
+  });
+
+  const hAngle = ((hours%12)/12 + minutes/720)*TAU - Math.PI/2;
+  ctx.beginPath(); ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+Math.cos(hAngle)*r*0.54, cy+Math.sin(hAngle)*r*0.54);
+  ctx.strokeStyle = hHandCol; ctx.lineWidth = r*0.065; ctx.lineCap = 'round'; ctx.stroke();
+
+  const mAngle = (minutes/60)*TAU - Math.PI/2;
+  ctx.beginPath(); ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+Math.cos(mAngle)*r*0.76, cy+Math.sin(mAngle)*r*0.76);
+  ctx.strokeStyle = mHandCol; ctx.lineWidth = r*0.045; ctx.lineCap = 'round'; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.06,0,TAU);
+  ctx.fillStyle = dotCol; ctx.fill();
+  ctx.restore();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function selectLevel(l, el) {
+  currentLevel = l;
+  document.querySelectorAll('.level-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function goHome() { showScreen('screen-menu'); }
+
+function startLearn() {
+  learnList = shuffle(generateTimes(currentLevel)).slice(0, 20);
+  learnIdx = 0;
+  showScreen('screen-learn');
+  renderLearn();
+}
+
+function renderLearn() {
+  const [h,m] = learnList[learnIdx];
+  requestAnimationFrame(() => drawClock(document.getElementById('clock-learn'), h, m));
+  document.getElementById('learn-english').textContent = timeToEnglish(h, m);
+  document.getElementById('learn-digital').textContent = pad(h)+':'+pad(m);
+  document.getElementById('learn-note').textContent = timeToNote(h, m);
+  document.getElementById('learn-progress').textContent = (learnIdx+1)+' / '+learnList.length;
+  document.getElementById('prev-btn').disabled = learnIdx === 0;
+  document.getElementById('next-btn').disabled = learnIdx === learnList.length-1;
+}
+
+function learnNext() { if (learnIdx < learnList.length-1) { learnIdx++; renderLearn(); } }
+function learnPrev() { if (learnIdx > 0) { learnIdx--; renderLearn(); } }
+
+function startQuiz(mode) {
+  quizMode = mode;
+  quizItems = shuffle(generateTimes(currentLevel)).slice(0, 10);
+  quizIdx = 0; scoreGood = 0; scoreTotal = 0;
+  updateScoreDisplay();
+  showScreen('screen-quiz');
+  document.getElementById('result-block').style.display = 'none';
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('next-q').style.display = 'none';
+  renderQuestion();
+}
+
+function getQType() {
+  if (quizMode === 'mixed') return quizIdx%2===0 ? 'read' : 'set';
+  return quizMode;
+}
+
+function renderQuestion() {
+  if (quizIdx >= quizItems.length) { showResult(); return; }
+  const [h,m] = quizItems[quizIdx];
+  const type = getQType();
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('next-q').style.display = 'none';
+  const mLabels = {read:'Kviz: Pročitaj sat', set:'Kviz: Postavi sat', mixed:'Mješoviti kviz'};
+  document.getElementById('quiz-mode-label').textContent = mLabels[quizMode] + ' • Pitanje '+(quizIdx+1)+'/10';
+
+  if (type === 'read') {
+    document.getElementById('quiz-read-block').style.display = '';
+    document.getElementById('quiz-set-block').style.display = 'none';
+    document.getElementById('q-digital').textContent = pad(h)+':'+pad(m);
+    requestAnimationFrame(() => drawClock(document.getElementById('clock-quiz'), h, m));
+    const correct = timeToEnglish(h, m);
+    const pool = shuffle(generateTimes(currentLevel)).filter(([hh,mm]) => timeToEnglish(hh,mm) !== correct).slice(0,3);
+    const choices = shuffle([correct, ...pool.map(([hh,mm]) => timeToEnglish(hh,mm))]);
+    const cont = document.getElementById('options-container');
+    cont.innerHTML = '';
+    choices.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = ch;
+      btn.onclick = () => checkAnswer(btn, ch, correct);
+      cont.appendChild(btn);
+    });
+  } else {
+    document.getElementById('quiz-read-block').style.display = 'none';
+    document.getElementById('quiz-set-block').style.display = '';
+    document.getElementById('set-prompt').textContent = timeToEnglish(h, m);
+    dragHours = 3; dragMinutes = 0;
+    requestAnimationFrame(() => drawClock(document.getElementById('clock-drag'), dragHours, dragMinutes));
+    document.getElementById('drag-english').textContent = timeToEnglish(dragHours, dragMinutes);
+    document.getElementById('check-btn').disabled = false;
+    setupDrag();
+  }
+}
+
+function checkAnswer(btn, chosen, correct) {
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correct) b.classList.add('correct');
+  });
+  scoreTotal++;
+  if (chosen === correct) { scoreGood++; showFeedback(true); }
+  else { btn.classList.add('wrong'); showFeedback(false, correct); }
+  updateScoreDisplay();
+  document.getElementById('next-q').style.display = 'block';
+}
+
+function checkSetClock() {
+  const [h,m] = quizItems[quizIdx];
+  const tolerance = currentLevel === 'advanced' ? 2 : (currentLevel === 'medium' ? 3 : 5);
+  const hOk = (dragHours%12) === (h%12);
+  const mOk = Math.abs(dragMinutes - m) <= tolerance;
+  scoreTotal++;
+  if (hOk && mOk) { scoreGood++; showFeedback(true); }
+  else { showFeedback(false, timeToEnglish(h, m)); }
+  updateScoreDisplay();
+  document.getElementById('check-btn').disabled = true;
+  document.getElementById('next-q').style.display = 'block';
+}
+
+function showFeedback(ok, correct) {
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'block';
+  if (ok) { fb.className='feedback-msg good'; fb.textContent='✓ Točno! Odlično!'; }
+  else { fb.className='feedback-msg bad'; fb.textContent='✗ Netočno. Točan odgovor: '+(correct||''); }
+}
+
+function nextQuestion() { quizIdx++; renderQuestion(); }
+
+function updateScoreDisplay() {
+  document.getElementById('score-good').textContent = scoreGood;
+  document.getElementById('score-total').textContent = scoreTotal;
+}
+
+function showResult() {
+  document.getElementById('quiz-read-block').style.display = 'none';
+  document.getElementById('quiz-set-block').style.display = 'none';
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('next-q').style.display = 'none';
+  document.getElementById('result-block').style.display = 'block';
+  const pct = Math.round((scoreGood/10)*100);
+  document.getElementById('final-score').textContent = scoreGood+'/10';
+  const grade = pct>=90?'🏆 Izvrsno!':pct>=70?'⭐ Dobro!':pct>=50?'💪 Još malo vježbe!':'📚 Vježbaj više!';
+  document.getElementById('final-grade').textContent = grade+' ('+pct+'%)';
+}
+
+function restartQuiz() { startQuiz(quizMode); }
+
+function setupDrag() {
+  const canvas = document.getElementById('clock-drag');
+  canvas.onmousedown  = e => { e.preventDefault(); startDrag(e, canvas); };
+  canvas.onmousemove  = e => doDrag(e, canvas);
+  canvas.onmouseup    = endDrag;
+  canvas.onmouseleave = endDrag;
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); startDrag(e.touches[0], canvas); }, { passive: false });
+  canvas.addEventListener('touchmove',  e => { e.preventDefault(); doDrag(e.touches[0], canvas); },  { passive: false });
+  canvas.addEventListener('touchend',   e => { e.preventDefault(); endDrag(); }, { passive: false });
+}
+
+function getAngle(canvas, ex, ey) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  return (Math.atan2(ey-cy, ex-cx) + Math.PI/2 + TAU) % TAU;
+}
+
+function getTarget(canvas, ex, ey) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = rect.left+rect.width/2, cy = rect.top+rect.height/2, r = rect.width*0.44;
+  const hA = ((dragHours%12)/12 + dragMinutes/720)*TAU - Math.PI/2;
+  const mA = (dragMinutes/60)*TAU - Math.PI/2;
+  const dh = Math.hypot(ex-(cx+Math.cos(hA)*r*0.54), ey-(cy+Math.sin(hA)*r*0.54));
+  const dm = Math.hypot(ex-(cx+Math.cos(mA)*r*0.76), ey-(cy+Math.sin(mA)*r*0.76));
+  return dh < dm ? 'hour' : 'minute';
+}
+
+function startDrag(e, canvas) { isDragging=true; dragTarget=getTarget(canvas, e.clientX, e.clientY); }
+
+function doDrag(e, canvas) {
+  if (!isDragging) return;
+  const a = getAngle(canvas, e.clientX, e.clientY);
+  if (dragTarget === 'minute') {
+    dragMinutes = Math.round((a/TAU)*60) % 60;
+  } else {
+    dragHours = Math.round((a/TAU)*12) % 12;
+    if (dragHours===0) dragHours=12;
+  }
+  drawClock(canvas, dragHours, dragMinutes);
+  document.getElementById('drag-english').textContent = timeToEnglish(dragHours, dragMinutes);
+}
+
+function endDrag() { isDragging=false; dragTarget=null; }
+
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (document.getElementById('screen-learn').classList.contains('active')) renderLearn();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ledolomac</title>
+<style>
+  :root{ --hud-h:64px; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; background:#0d1420;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  #c{ position:fixed; inset:0; touch-action:none; display:block; }
+  #hud{ position:fixed; top:0; left:0; right:0; height:var(--hud-h);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px calc(0px); padding-top:max(10px, env(safe-area-inset-top));
+    color:#eaf4fb; pointer-events:none; z-index:5; }
+  .hudbox{ background:rgba(10,22,36,.55); backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:6px 12px; }
+  #lvl{ font-size:12px; opacity:.9; max-width:34vw; line-height:1.25; }
+  #lvl b{ font-size:13px; display:block; }
+  #time{ font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; min-width:74px; text-align:center; }
+  #time.low{ color:#ff6b5e; }
+  #score{ font-size:15px; font-weight:600; min-width:70px; text-align:right; }
+  #score small{ display:block; font-weight:400; font-size:10px; opacity:.7; }
+  .ov{ position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center;
+    background:rgba(6,12,22,.72); backdrop-filter:blur(4px); }
+  .card{ background:#101c2c; border:1px solid rgba(160,210,250,.25); border-radius:18px;
+    padding:26px 24px; width:min(86vw,360px); text-align:center; color:#eaf4fb;
+    box-shadow:0 18px 60px rgba(0,0,0,.5); }
+  .card h1{ margin:0 0 4px; font-size:34px; letter-spacing:2px; }
+  .card h2{ margin:0 0 10px; font-size:22px; }
+  .card .sub{ color:#9fc3dd; font-size:14px; margin-bottom:18px; line-height:1.45; }
+  .card .stats{ font-size:15px; line-height:1.8; margin-bottom:16px; color:#cfe6f5; }
+  .card .stats b{ color:#fff; }
+  button{ font:inherit; font-size:17px; font-weight:700; color:#06121f;
+    background:linear-gradient(180deg,#bfe7ff,#7fc4ef); border:0; border-radius:14px;
+    padding:14px 30px; cursor:pointer; min-width:180px; touch-action:manipulation; }
+  button:active{ transform:scale(.97); }
+  .hidden{ display:none !important; }
+  #mute{ position:fixed; right:12px; bottom:max(14px, env(safe-area-inset-bottom));
+    z-index:6; width:46px; height:46px; min-width:46px; padding:0; border-radius:50%;
+    background:rgba(10,22,36,.6); border:1px solid rgba(255,255,255,.18);
+    color:#dff0fb; font-size:20px; display:flex; align-items:center; justify-content:center; }
+  #toast{ position:fixed; left:50%; bottom:max(20px, env(safe-area-inset-bottom));
+    transform:translateX(-50%); background:rgba(10,22,36,.8); color:#dff0fb;
+    border:1px solid rgba(255,255,255,.15); border-radius:12px; padding:9px 16px;
+    font-size:14px; z-index:6; transition:opacity .4s; pointer-events:none; max-width:88vw; text-align:center; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hudbox" id="lvl"><b>Level 1/5</b><span>Balkon</span></div>
+  <div class="hudbox" id="time">1:30</div>
+  <div class="hudbox" id="score">0<small>bodovi</small></div>
+</div>
+<div id="toast" class="hidden"></div>
+<button id="mute" class="hidden">🔊</button>
+
+<div class="ov" id="ovMenu">
+  <div class="card">
+    <h1>LEDOLOMAC</h1>
+    <div class="sub">Zaledilo je. Uzmi štap i očisti led prije isteka vremena.<br><br>
+    <b>Lupkaj blizu ruba leda</b> — pukotine se šire i spajaju s rubom.
+    Kad pukotine zatvore komad, <b>tapni komad</b> da ga odlomiš.</div>
+    <button id="btnStart">Igraj</button>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovIntro">
+  <div class="card">
+    <h2 id="introTitle">Level 1</h2>
+    <div class="sub" id="introText"></div>
+    <button id="btnGo">Kreni</button>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovDone">
+  <div class="card">
+    <h2>Level očišćen! 🧊</h2>
+    <div class="stats" id="doneStats"></div>
+    <button id="btnNext">Sljedeći level</button>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovOver">
+  <div class="card">
+    <h2>Vrijeme je isteklo</h2>
+    <div class="sub">Led je ostao na površini. Pokušaj brže — ciljaj rubove.</div>
+    <div class="stats" id="overStats"></div>
+    <button id="btnRetry">Pokušaj ponovno</button>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovWin">
+  <div class="card">
+    <h2>Sve očišćeno! 🏆</h2>
+    <div class="sub">Svih 5 površina je čisto. Susjedi ti plješću s prozora.</div>
+    <div class="stats" id="winStats"></div>
+    <button id="btnAgain">Igraj opet</button>
+  </div>
+</div>
+
+<script>
+/*CORE-START*/
+// ===================== RNG =====================
+let _seed = 12345;
+function setSeed(s){ _seed = s>>>0; }
+function R(){ _seed |= 0; _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+// ===================== GEOMETRY =====================
+const SNAP = 12, STEP = 9;
+
+function dist(a,b){ const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy); }
+function polyArea(p){ let s=0; for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length]; s += a.x*b.y - b.x*a.y; } return s/2; }
+function polyCentroid(p){ let x=0,y=0,A=0; for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length]; const c=a.x*b.y-b.x*a.y; A+=c; x+=(a.x+b.x)*c; y+=(a.y+b.y)*c; }
+  A*=0.5; if(Math.abs(A)<1e-6){ let mx=0,my=0; for(const q of p){mx+=q.x;my+=q.y;} return {x:mx/p.length,y:my/p.length}; }
+  return {x:x/(6*A), y:y/(6*A)}; }
+function pip(poly,p){ let inside=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const a=poly[i], b=poly[j];
+  if(((a.y>p.y)!==(b.y>p.y)) && (p.x < (b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)) inside=!inside; } return inside; }
+function distPointSeg(p,a,b){ const dx=b.x-a.x, dy=b.y-a.y; const L2=dx*dx+dy*dy;
+  let t = L2<1e-9 ? 0 : ((p.x-a.x)*dx + (p.y-a.y)*dy)/L2; t=Math.max(0,Math.min(1,t));
+  const x=a.x+t*dx, y=a.y+t*dy; return {d:Math.hypot(p.x-x,p.y-y), t, x, y}; }
+function nearestOnPoly(poly,p){ let best=null;
+  for(let i=0;i<poly.length;i++){ const r=distPointSeg(p,poly[i],poly[(i+1)%poly.length]);
+    if(!best || r.d<best.d) best={d:r.d, edge:i, t:r.t, x:r.x, y:r.y}; } return best; }
+function segInt(p,p2,q,q2){ const rx=p2.x-p.x, ry=p2.y-p.y, sx=q2.x-q.x, sy=q2.y-q.y;
+  const den = rx*sy - ry*sx; if(Math.abs(den)<1e-9) return null;
+  const qpx=q.x-p.x, qpy=q.y-p.y;
+  const t=(qpx*sy - qpy*sx)/den, u=(qpx*ry - qpy*rx)/den;
+  if(t<-1e-6||t>1+1e-6||u<-1e-6||u>1+1e-6) return null;
+  return {t:Math.max(0,Math.min(1,t)), u:Math.max(0,Math.min(1,u)), x:p.x+t*rx, y:p.y+t*ry}; }
+function pathLen(pts){ let L=0; for(let i=1;i<pts.length;i++) L+=dist(pts[i-1],pts[i]); return L; }
+
+// ===================== PIECE / CRACK GRAPH =====================
+let _nid = 1;
+function makePiece(poly){ return { poly: poly.map(p=>({x:p.x,y:p.y})), nodes:[], edges:[], loose:false, anim:null, id:_nid++ }; }
+function findNodeNear(piece,x,y,r){ for(const n of piece.nodes) if(Math.hypot(n.x-x,n.y-y)<=r) return n; return null; }
+function makeNodeAt(piece,x,y,binfo){ const ex=findNodeNear(piece,x,y,3);
+  if(ex){ if(binfo && !ex.binfo) ex.binfo=binfo; return ex; }
+  const n={id:_nid++, x, y, binfo:binfo||null}; piece.nodes.push(n); return n; }
+function addEdge(piece,a,b,pts){ if(a===b) return null;
+  const e={id:_nid++, a, b, pts:pts.map(p=>({x:p.x,y:p.y}))}; piece.edges.push(e); return e; }
+function nearestOnEdges(edges,p){ let best=null;
+  for(const e of edges){ for(let i=1;i<e.pts.length;i++){ const r=distPointSeg(p,e.pts[i-1],e.pts[i]);
+    if(!best || r.d<best.d) best={d:r.d, edge:e, seg:i-1, t:r.t, x:r.x, y:r.y}; } } return best; }
+// split an existing crack edge at (x,y), returning the junction node
+function splitEdgeAt(piece,x,y){
+  const je = nearestOnEdges(piece.edges,{x,y});
+  if(!je || je.d>SNAP*1.6) return makeNodeAt(piece,x,y,null);
+  const e=je.edge;
+  // near an endpoint? reuse node
+  if(dist({x:je.x,y:je.y}, e.a)<4) return e.a;
+  if(dist({x:je.x,y:je.y}, e.b)<4) return e.b;
+  const J = makeNodeAt(piece, je.x, je.y, null);
+  const i = je.seg;
+  const pts1 = e.pts.slice(0,i+1).concat([{x:J.x,y:J.y}]);
+  const pts2 = [{x:J.x,y:J.y}].concat(e.pts.slice(i+1));
+  const idx = piece.edges.indexOf(e); if(idx>=0) piece.edges.splice(idx,1);
+  if(pathLen(pts1)>1) piece.edges.push({id:_nid++, a:e.a, b:J, pts:pts1});
+  if(pathLen(pts2)>1) piece.edges.push({id:_nid++, a:J, b:e.b, pts:pts2});
+  return J;
+}
+
+// ===================== CRACK GROWTH =====================
+function growBranch(piece, q, ang, maxLen, preEdges){
+  const poly=piece.poly;
+  const pts=[{x:q.x,y:q.y}];
+  let cur={x:q.x,y:q.y}, dir=ang, len=0;
+  let guard=0;
+  while(len<maxLen && guard++<60){
+    const step = STEP*(0.8+R()*0.6);
+    dir += (R()-0.5)*0.55;
+    const np = {x:cur.x+Math.cos(dir)*step, y:cur.y+Math.sin(dir)*step};
+    if(!pip(poly,np)){
+      let best=null;
+      for(let i=0;i<poly.length;i++){
+        const it=segInt(cur,np,poly[i],poly[(i+1)%poly.length]);
+        if(it && (!best || it.t<best.t)) best={...it, edge:i};
+      }
+      if(!best){ const nb=nearestOnPoly(poly,np); best={x:nb.x,y:nb.y,u:nb.t,edge:nb.edge}; }
+      pts.push({x:best.x,y:best.y});
+      return {pts, end:{type:'boundary', edge:best.edge, t:best.u, x:best.x, y:best.y}};
+    }
+    const nb=nearestOnPoly(poly,np);
+    if(nb.d<SNAP){ pts.push({x:nb.x,y:nb.y});
+      return {pts, end:{type:'boundary', edge:nb.edge, t:nb.t, x:nb.x, y:nb.y}}; }
+    if(len>STEP*1.2 && preEdges.length){
+      const je=nearestOnEdges(preEdges,np);
+      if(je && je.d<SNAP){ pts.push({x:je.x,y:je.y});
+        return {pts, end:{type:'junction', x:je.x, y:je.y}}; }
+    }
+    pts.push(np); cur=np; len+=step;
+  }
+  return {pts, end:{type:'free'}};
+}
+
+// strike at q in piece; returns {useful}
+function strike(piece, q, params){
+  const pre = piece.edges.slice();
+  const ni = makeNodeAt(piece, q.x, q.y, null);
+  let useful=false;
+  // if striking on an existing crack, connect to it
+  if(pre.length){
+    const je0=nearestOnEdges(pre,q);
+    if(je0 && je0.d<SNAP && je0.d>0.5){
+      const jn=splitEdgeAt(piece,je0.x,je0.y);
+      if(jn!==ni){ addEdge(piece,ni,jn,[{x:q.x,y:q.y},{x:je0.x,y:je0.y}]); useful=true; }
+    }
+  }
+  const nb=nearestOnPoly(piece.poly,q);
+  const nBr = params.branches[0] + Math.floor(R()*(params.branches[1]-params.branches[0]+1));
+  const baseRot = R()*Math.PI*2;
+  for(let i=0;i<nBr;i++){
+    let ang;
+    if(i===0) ang = Math.atan2(nb.y-q.y, nb.x-q.x) + (R()-0.5)*0.35;
+    else ang = baseRot + i*(Math.PI*2/nBr) + (R()-0.5)*0.8;
+    const L = params.crackLen*(0.7+R()*0.55);
+    const br = growBranch(piece,q,ang,L,pre);
+    if(br.pts.length<2 || pathLen(br.pts)<4) continue;
+    let endNode;
+    if(br.end.type==='boundary'){
+      endNode = makeNodeAt(piece, br.end.x, br.end.y, {edge:br.end.edge, t:br.end.t});
+      useful=true;
+    } else if(br.end.type==='junction'){
+      endNode = splitEdgeAt(piece, br.end.x, br.end.y);
+      useful=true;
+    } else {
+      endNode = makeNodeAt(piece, br.pts[br.pts.length-1].x, br.pts[br.pts.length-1].y, null);
+    }
+    if(endNode!==ni) addEdge(piece,ni,endNode,br.pts);
+  }
+  return {useful};
+}
+
+// ===================== SPLIT DETECTION =====================
+function walkBoundary(poly, sFrom, sTo){
+  const n=poly.length, pts=[];
+  if(sFrom.edge===sTo.edge && sTo.t>=sFrom.t-1e-9) return pts;
+  let k=sFrom.edge, guard=0;
+  while(guard++<=n+1){ k=(k+1)%n; pts.push({x:poly[k].x,y:poly[k].y}); if(k===sTo.edge) break; }
+  return pts;
+}
+function cleanRing(r){
+  const out=[];
+  for(const p of r){ if(!out.length || dist(out[out.length-1],p)>0.5) out.push(p); }
+  while(out.length>2 && dist(out[0],out[out.length-1])<0.5) out.pop();
+  return out;
+}
+function ringsFromPath(poly, P, s0, s1){
+  const A = cleanRing([...P, ...walkBoundary(poly,s1,s0)]);
+  const B = cleanRing([...[...P].reverse(), ...walkBoundary(poly,s0,s1)]);
+  if(A.length<3 || B.length<3) return null;
+  const aA=Math.abs(polyArea(A)), aB=Math.abs(polyArea(B));
+  if(aA<8 || aB<8) return null;
+  const tot=Math.abs(polyArea(poly));
+  if(aA+aB > tot*1.35 || aA+aB < tot*0.65) return null; // sanity: self-intersecting path
+  return {A,B};
+}
+function findBoundaryPath(piece){
+  const adj=new Map();
+  const add=(n,e,o)=>{ if(!adj.has(n.id)) adj.set(n.id,[]); adj.get(n.id).push({e,o}); };
+  for(const e of piece.edges){ add(e.a,e,e.b); add(e.b,e,e.a); }
+  const bnodes = piece.nodes.filter(n=>n.binfo);
+  for(const s of bnodes){
+    const prev=new Map(); prev.set(s.id,null);
+    const Q=[s];
+    while(Q.length){
+      const u=Q.shift();
+      if(u!==s && u.binfo && dist(u,s)>10){
+        // reconstruct
+        const chainE=[];
+        let cur=u;
+        while(prev.get(cur.id)){ const st=prev.get(cur.id); chainE.unshift(st.e); cur=st.n; }
+        // build pts from s to u
+        let pts=[{x:s.x,y:s.y}], node=s, ok=true;
+        for(const e of chainE){
+          let seg;
+          if(e.a===node){ seg=e.pts; node=e.b; }
+          else if(e.b===node){ seg=[...e.pts].reverse(); node=e.a; }
+          else { ok=false; break; }
+          for(let i=1;i<seg.length;i++) pts.push({x:seg[i].x,y:seg[i].y});
+        }
+        if(ok && node===u){
+          const rings=ringsFromPath(piece.poly, pts, s.binfo, u.binfo);
+          if(rings) return {pts, s0:s.binfo, s1:u.binfo, usedEdges:new Set(chainE.map(e=>e.id)), rings};
+          // invalid rings (degenerate/self-intersecting path) -> keep searching
+        }
+      }
+      for(const {e,o} of (adj.get(u.id)||[])){
+        if(!prev.has(o.id)){ prev.set(o.id,{n:u,e}); Q.push(o); }
+      }
+    }
+  }
+  return null;
+}
+function addRawCrack(piece, pts){
+  if(pts.length<2 || pathLen(pts)<6) return;
+  pts = pts.map(p=>({x:p.x,y:p.y}));
+  const endInfo=(p,isStart)=>{
+    const nb=nearestOnPoly(piece.poly,p);
+    if(nb.d<SNAP){ const sp={x:nb.x,y:nb.y};
+      if(isStart) pts[0]=sp; else pts[pts.length-1]=sp;
+      return makeNodeAt(piece,sp.x,sp.y,{edge:nb.edge,t:nb.t}); }
+    if(piece.edges.length){
+      const je=nearestOnEdges(piece.edges,p);
+      if(je && je.d<SNAP){ const sp={x:je.x,y:je.y};
+        if(isStart) pts[0]=sp; else pts[pts.length-1]=sp;
+        return splitEdgeAt(piece,sp.x,sp.y); }
+    }
+    return makeNodeAt(piece,p.x,p.y,null);
+  };
+  const a=endInfo(pts[0],true);
+  const b=endInfo(pts[pts.length-1],false);
+  if(a!==b) addEdge(piece,a,b,pts);
+}
+// try to split a piece (recursively); returns array of resulting pieces
+function resolveSplits(piece, depth){
+  depth=depth||0;
+  if(depth>4) return [piece];
+  const r=findBoundaryPath(piece);
+  if(!r) return [piece];
+  const rings=r.rings;
+  const pA=makePiece(rings.A), pB=makePiece(rings.B);
+  for(const e of piece.edges){
+    if(r.usedEdges.has(e.id)) continue;
+    const mid=e.pts[Math.floor(e.pts.length/2)];
+    if(pip(pA.poly,mid)) addRawCrack(pA,e.pts);
+    else if(pip(pB.poly,mid)) addRawCrack(pB,e.pts);
+  }
+  return [...resolveSplits(pA,depth+1), ...resolveSplits(pB,depth+1)];
+}
+/*CORE-END*/
+
+// ===================== LEVELS =====================
+const LEVELS=[
+ { name:'Balkon', sub:'jutro', time:90, crackLen:100, branches:[3,4], floor:'wood', bg:'#a9c6da',
+   intro:'Jutro na balkonu. Nauči osnove: <b>lupkaj blizu ruba leda</b> da pukotine dosegnu rub. Kad se komad odvoji, zasvijetlit će — tapni ga.',
+   poly:[{x:40,y:50},{x:270,y:50},{x:270,y:320},{x:40,y:320}],
+   obstacles:[], fence:'top' },
+ { name:'Terasa', sub:'restoran', time:120, crackLen:92, branches:[2,4], floor:'tiles', bg:'#bfcabc',
+   intro:'Terasa restorana otvara za sat vremena. Pazi — <b>stolovi i lončanica</b> smetaju, oko njih ne možeš lupkati.',
+   poly:[{x:35,y:40},{x:265,y:40},{x:265,y:170},{x:160,y:170},{x:160,y:330},{x:35,y:330}],
+   obstacles:[{type:'table',x:210,y:100,r:24},{type:'table',x:90,y:100,r:21},{type:'pot',x:95,y:260,r:15}] },
+ { name:'Ulica', sub:'pločnik · debeli led', time:150, crackLen:62, branches:[2,3], floor:'asphalt', bg:'#b6bcc4',
+   intro:'Pločnik pred zgradom. Led je <b>debeo</b> — pukotine su kraće, trebat će više preciznih udaraca uz rub.',
+   poly:[{x:30,y:60},{x:280,y:60},{x:280,y:300},{x:30,y:300}],
+   obstacles:[{type:'bench',x:155,y:100,r:26},{type:'bike',x:80,y:230,r:19}] },
+ { name:'Stepenište', sub:'vanjsko', time:120, crackLen:84, branches:[2,4], floor:'concrete', bg:'#a7b1bd',
+   intro:'Vanjsko stepenište — <b>uski prolazi i nezgodni kutovi</b>. Koristi unutarnje rubove u svoju korist.',
+   poly:[{x:40,y:40},{x:260,y:40},{x:260,y:120},{x:150,y:120},{x:150,y:200},{x:260,y:200},{x:260,y:300},{x:40,y:300}],
+   obstacles:[], fence:'right' },
+ { name:'Parkiralište', sub:'noć', time:180, crackLen:88, branches:[2,4], floor:'parking', bg:'#141b2b', night:true,
+   intro:'Noć. Velika površina, hladnoća steže. <b>Auto i stupići</b> su na putu. Ovo je završni ispit.',
+   poly:[{x:25,y:35},{x:285,y:35},{x:285,y:335},{x:25,y:335}],
+   obstacles:[{type:'car',x:200,y:180,r:48},{type:'post',x:60,y:90,r:9},{type:'post',x:60,y:280,r:9}] },
+];
+const TIMES_HINT = ['1:30','2:00','2:30','2:00','3:00'];
+
+// ===================== MATRIX / VIEW =====================
+const ISO={a:1,b:0.16,c:-0.42,d:0.84};
+function mmul(A,B){ return { a:A.a*B.a+A.c*B.b, b:A.b*B.a+A.d*B.b,
+  c:A.a*B.c+A.c*B.d, d:A.b*B.c+A.d*B.d,
+  e:A.a*B.e+A.c*B.f+A.e, f:A.b*B.e+A.d*B.f+A.f }; }
+function mapply(M,p){ return {x:M.a*p.x+M.c*p.y+M.e, y:M.b*p.x+M.d*p.y+M.f}; }
+function minv(M){ const det=M.a*M.d-M.b*M.c;
+  const a=M.d/det, b=-M.b/det, c=-M.c/det, d=M.a/det;
+  return {a,b,c,d, e:-(a*M.e+c*M.f), f:-(b*M.e+d*M.f)}; }
+
+// ===================== SOUND (Web Audio, procedural) =====================
+const SFX=(()=>{
+  let ac=null, master=null, nbuf=null, muted=false;
+  function ensure(){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return false;
+    if(!ac){
+      ac=new AC();
+      master=ac.createGain(); master.gain.value=muted?0:0.55; master.connect(ac.destination);
+      nbuf=ac.createBuffer(1, Math.floor(ac.sampleRate*0.5), ac.sampleRate);
+      const d=nbuf.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    }
+    if(ac.state==='suspended') ac.resume();
+    return true;
+  }
+  function env(g,t0,a,peak,dec){
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.linearRampToValueAtTime(peak,t0+a);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+a+dec);
+  }
+  function noise(t0,dur,type,freq,q,peak,dec){
+    const s=ac.createBufferSource(); s.buffer=nbuf; s.loop=true;
+    const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q||1;
+    const g=ac.createGain(); env(g,t0,0.005,peak,dec);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t0); s.stop(t0+dur+0.05);
+  }
+  function tone(t0,freq,dur,peak,type,slideTo){
+    const o=ac.createOscillator(); o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t0);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+    const g=ac.createGain(); env(g,t0,0.008,peak,dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0+dur+0.08);
+  }
+  function on(){ return ensure() && !muted; }
+  return {
+    ensure,
+    toggle(){ muted=!muted; if(master) master.gain.value=muted?0:0.55; return muted; },
+    strike(){ if(!on())return; const t=ac.currentTime;
+      tone(t,95,0.09,0.5,'sine',55);
+      noise(t,0.07,'bandpass',300,1.2,0.35,0.06); },
+    crack(big){ if(!on())return; const t=ac.currentTime;
+      const n=big?6:3;
+      for(let i=0;i<n;i++){ const dt=Math.random()*0.1;
+        noise(t+dt,0.05,'highpass',1500+Math.random()*2500,2,0.22,0.035); } },
+    shatter(){ if(!on())return; const t=ac.currentTime;
+      noise(t,0.25,'highpass',2200,1,0.3,0.22);
+      for(let i=0;i<5;i++){ const f=800+Math.random()*1800;
+        tone(t+i*0.03,f,0.22,0.13,'triangle',f*0.6); } },
+    thud(){ if(!on())return; const t=ac.currentTime;
+      tone(t,70,0.12,0.35,'sine',45); },
+    knock(){ if(!on())return; const t=ac.currentTime;
+      noise(t,0.05,'lowpass',500,1,0.25,0.05); },
+    win(){ if(!on())return; const t=ac.currentTime;
+      [523,659,784,1047].forEach((f,i)=>tone(t+i*0.13,f,0.3,0.2,'triangle')); },
+    lose(){ if(!on())return; const t=ac.currentTime;
+      tone(t,320,0.5,0.25,'sawtooth',150);
+      tone(t+0.05,160,0.55,0.15,'sine',80); },
+    click(){ if(!on())return; const t=ac.currentTime;
+      tone(t,650,0.05,0.1,'square'); }
+  };
+})();
+
+// ===================== GAME STATE =====================
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let dpr=1, CW=0, CH=0;
+const G={ state:'menu', li:0, pieces:[], time:0, score:0, levelStartScore:0,
+  strikes:0, removed:0, initialArea:1, looseThresh:1, view:null, viewScale:1,
+  floorCv:null, ground:null, particles:[], floats:[], sticks:[], shake:0,
+  hintShown:false, lastT:0 };
+
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  CW=window.innerWidth; CH=window.innerHeight;
+  cv.width=Math.round(CW*dpr); cv.height=Math.round(CH*dpr);
+  cv.style.width=CW+'px'; cv.style.height=CH+'px';
+  if(G.state!=='menu') fitView();
+}
+window.addEventListener('resize',resize);
+
+function fitView(){
+  const L=LEVELS[G.li];
+  const xs=L.poly.map(p=>p.x), ys=L.poly.map(p=>p.y);
+  const m=26;
+  const gr={x0:Math.min(...xs)-m, y0:Math.min(...ys)-m, x1:Math.max(...xs)+m, y1:Math.max(...ys)+m};
+  G.ground=gr;
+  const corners=[{x:gr.x0,y:gr.y0},{x:gr.x1,y:gr.y0},{x:gr.x1,y:gr.y1},{x:gr.x0,y:gr.y1}]
+    .map(p=>({x:ISO.a*p.x+ISO.c*p.y, y:ISO.b*p.x+ISO.d*p.y}));
+  const bx0=Math.min(...corners.map(p=>p.x)), bx1=Math.max(...corners.map(p=>p.x));
+  const by0=Math.min(...corners.map(p=>p.y)), by1=Math.max(...corners.map(p=>p.y));
+  const hudH=72, pad=14;
+  const s=Math.min((CW-pad*2)/(bx1-bx0), (CH-hudH-pad*2)/(by1-by0));
+  G.viewScale=s;
+  const tx=(CW-(bx1-bx0)*s)/2 - bx0*s;
+  const ty=hudH+(CH-hudH-(by1-by0)*s)/2 - by0*s;
+  G.view={a:s*ISO.a, b:s*ISO.b, c:s*ISO.c, d:s*ISO.d, e:tx, f:ty};
+}
+function w2s(p){ return mapply(G.view,p); }
+function s2w(p){ return mapply(minv(G.view),p); }
+
+// ===================== FLOOR TEXTURES =====================
+function buildFloor(){
+  const L=LEVELS[G.li], gr=G.ground;
+  const w=Math.ceil(gr.x1-gr.x0), h=Math.ceil(gr.y1-gr.y0);
+  const fc=document.createElement('canvas'); fc.width=w*2; fc.height=h*2;
+  const c=fc.getContext('2d'); c.scale(2,2);
+  const rr=(()=>{let s=99;return()=>{s=(s*16807)%2147483647;return s/2147483647;}})();
+  if(L.floor==='wood'){
+    c.fillStyle='#9d6b3a'; c.fillRect(0,0,w,h);
+    const ph=22;
+    for(let y=0;y<h;y+=ph){
+      const shade=0.85+rr()*0.3;
+      c.fillStyle=`rgb(${Math.round(158*shade)},${Math.round(107*shade)},${Math.round(58*shade)})`;
+      c.fillRect(0,y,w,ph-1.5);
+      c.strokeStyle='rgba(60,35,12,.35)'; c.lineWidth=1;
+      const off=rr()*w;
+      c.beginPath(); c.moveTo(off,y); c.lineTo(off,y+ph); c.stroke();
+      c.strokeStyle='rgba(70,42,16,.18)';
+      for(let k=0;k<3;k++){ const gy=y+3+rr()*(ph-6);
+        c.beginPath(); c.moveTo(0,gy); c.bezierCurveTo(w*.3,gy+rr()*2-1,w*.7,gy+rr()*2-1,w,gy); c.stroke(); }
+    }
+  } else if(L.floor==='tiles'){
+    c.fillStyle='#b3ad9e'; c.fillRect(0,0,w,h);
+    const t=40;
+    for(let y=0;y<h;y+=t) for(let x=0;x<w;x+=t){
+      const sh=0.92+rr()*0.14;
+      c.fillStyle=`rgb(${Math.round(182*sh)},${Math.round(176*sh)},${Math.round(160*sh)})`;
+      c.fillRect(x+1,y+1,t-2,t-2);
+    }
+  } else if(L.floor==='asphalt'){
+    c.fillStyle='#5e646c'; c.fillRect(0,0,w,h);
+    for(let i=0;i<w*h/24;i++){ c.fillStyle=rr()>0.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.09)';
+      c.fillRect(rr()*w,rr()*h,1.4,1.4); }
+    c.strokeStyle='rgba(225,225,220,.5)'; c.lineWidth=3;
+    c.beginPath(); c.moveTo(0,h-12); c.lineTo(w,h-12); c.stroke();
+  } else if(L.floor==='concrete'){
+    c.fillStyle='#8f96a0'; c.fillRect(0,0,w,h);
+    const sh2=54;
+    for(let y=0;y<h;y+=sh2){
+      c.fillStyle=`rgba(255,255,255,${0.04+rr()*0.05})`; c.fillRect(0,y,w,sh2-6);
+      c.fillStyle='rgba(20,25,35,.28)'; c.fillRect(0,y+sh2-6,w,6);
+    }
+  } else if(L.floor==='parking'){
+    c.fillStyle='#262d3c'; c.fillRect(0,0,w,h);
+    for(let i=0;i<w*h/26;i++){ c.fillStyle='rgba(255,255,255,.04)'; c.fillRect(rr()*w,rr()*h,1.3,1.3); }
+    c.strokeStyle='rgba(235,240,245,.4)'; c.lineWidth=4;
+    for(let x=w*0.32;x<w;x+=w*0.34){
+      c.setLineDash([18,14]); c.beginPath(); c.moveTo(x,0); c.lineTo(x,h); c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  G.floorCv=fc;
+}
+
+// ===================== LEVEL FLOW =====================
+function startLevel(i){
+  G.li=i; _nid=1;
+  const L=LEVELS[i];
+  fitView(); buildFloor();
+  G.pieces=[makePiece(L.poly)];
+  G.initialArea=Math.abs(polyArea(L.poly));
+  G.looseThresh=G.initialArea*0.3;
+  G.time=L.time; G.levelStartScore=G.score;
+  G.strikes=0; G.removed=0; G.hintShown=false;
+  G.particles=[]; G.floats=[]; G.sticks=[]; G.shake=0;
+  document.getElementById('lvl').innerHTML=`<b>Level ${i+1}/5</b><span>${L.name} — ${L.sub}</span>`;
+  show('hud'); show('mute');
+  G.state='play'; G.lastT=performance.now();
+}
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+function toast(msg,ms){ const t=document.getElementById('toast'); t.textContent=msg;
+  t.classList.remove('hidden'); t.style.opacity=1;
+  clearTimeout(t._h); t._h=setTimeout(()=>{ t.style.opacity=0; setTimeout(()=>t.classList.add('hidden'),450); },ms||2400); }
+
+// ===================== STRIKE HANDLING =====================
+function classifyPieces(newPieces){
+  // mark loose / auto-shatter; returns surviving array
+  const out=[];
+  for(const p of newPieces){
+    const a=Math.abs(polyArea(p.poly));
+    if(a<300){ shatter(p,a); continue; }
+    if(a<G.looseThresh){ p.loose=true;
+      if(!G.hintShown){ G.hintShown=true; toast('✨ Komad se odvojio — tapni ga da ga ukloniš!'); } }
+    out.push(p);
+  }
+  return out;
+}
+function shatter(p,a){
+  const c=polyCentroid(p.poly), sc=w2s(c);
+  spawnParticles(sc.x,sc.y,14);
+  addScore(100,sc,'+100');
+  SFX.shatter();
+  G.removed++;
+}
+function addScore(v,sc,txt){
+  G.score=Math.max(0,G.score+v);
+  if(sc) G.floats.push({x:sc.x,y:sc.y,txt:txt||(v>0?'+'+v:''+v),t:0,col:v>0?'#bfffe3':'#ff9b8f'});
+}
+function removePiece(p){
+  if(p.anim) return;
+  p.anim={t:0};
+  const a=Math.abs(polyArea(p.poly));
+  const c=polyCentroid(p.poly), sc=w2s(c);
+  let v=100, txt='+100';
+  if(a>6000){ v=150; txt='+150 veliki!'; }
+  addScore(v,sc,txt);
+  spawnParticles(sc.x,sc.y,16);
+  SFX.shatter();
+  G.removed++;
+}
+function doStrike(wp,sp){
+  const L=LEVELS[G.li];
+  // obstacle?
+  for(const o of L.obstacles){ if(Math.hypot(o.x-wp.x,o.y-wp.y)<o.r+4){
+    spawnParticles(sp.x,sp.y,4,'#c9c2b4'); SFX.knock(); return; } }
+  // loose piece tap?
+  for(const p of G.pieces){ if(p.loose && !p.anim && pip(p.poly,wp)){ removePiece(p); return; } }
+  // ice strike?
+  let target=null;
+  for(const p of G.pieces){ if(!p.loose && !p.anim && pip(p.poly,wp)){ target=p; break; } }
+  if(!target) return;
+  G.strikes++;
+  G.sticks.push({x:sp.x,y:sp.y,t:0});
+  G.shake=Math.min(G.shake+3,6);
+  spawnParticles(sp.x,sp.y,10);
+  SFX.strike();
+  const res=strike(target,wp,{crackLen:L.crackLen,branches:L.branches});
+  const after=resolveSplits(target);
+  const didSplit = after.length>1;
+  if(didSplit){
+    const idx=G.pieces.indexOf(target);
+    const cls=classifyPieces(after);
+    G.pieces.splice(idx,1,...cls);
+    SFX.crack(true);
+  } else if(res.useful){ SFX.crack(false); }
+  if(!res.useful && !didSplit){ addScore(-5,sp,'-5'); SFX.thud(); }
+  checkWin();
+}
+function checkWin(){
+  const left=G.pieces.filter(p=>!p.anim);
+  if(G.pieces.length===0 || G.pieces.every(p=>p.anim)){
+    // wait for anims to finish; handled in update
+  }
+}
+function levelComplete(){
+  G.state='done';
+  SFX.win();
+  const tb=Math.ceil(G.time)*2;
+  G.score+=tb;
+  document.getElementById('doneStats').innerHTML=
+    `Uklonjeno komada: <b>${G.removed}</b><br>Udaraca: <b>${G.strikes}</b><br>`+
+    `Bonus vremena: <b>+${tb}</b><br>Ukupno: <b>${G.score}</b>`;
+  if(G.li>=LEVELS.length-1){
+    document.getElementById('winStats').innerHTML=`Konačni rezultat: <b>${G.score}</b>`;
+    show('ovWin'); G.state='win';
+  } else show('ovDone');
+}
+function gameOver(){
+  G.state='over';
+  SFX.lose();
+  const iceLeft=Math.round(G.pieces.reduce((s,p)=>s+Math.abs(polyArea(p.poly)),0)/G.initialArea*100);
+  document.getElementById('overStats').innerHTML=
+    `Preostalo leda: <b>${iceLeft}%</b><br>Rezultat: <b>${G.score}</b>`;
+  show('ovOver');
+}
+
+// ===================== FX =====================
+function spawnParticles(x,y,n,col){
+  for(let i=0;i<n;i++){
+    const a=R()*Math.PI*2, v=60+R()*220;
+    G.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,life:0.5+R()*0.4,t:0,
+      s:1.5+R()*2.5, col:col||(R()>0.4?'#e8f6ff':'#aedcf5')});
+  }
+}
+
+// ===================== UPDATE / DRAW =====================
+function update(dt){
+  if(G.state==='play'){
+    G.time-=dt;
+    if(G.time<=0){ G.time=0; gameOver(); }
+  }
+  // anims
+  for(let i=G.pieces.length-1;i>=0;i--){
+    const p=G.pieces[i];
+    if(p.anim){ p.anim.t+=dt/0.45; if(p.anim.t>=1) G.pieces.splice(i,1); }
+  }
+  if(G.state==='play' && G.pieces.length===0) levelComplete();
+  for(let i=G.particles.length-1;i>=0;i--){ const q=G.particles[i];
+    q.t+=dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.vy+=620*dt;
+    if(q.t>q.life) G.particles.splice(i,1); }
+  for(let i=G.floats.length-1;i>=0;i--){ const f=G.floats[i]; f.t+=dt; if(f.t>1) G.floats.splice(i,1); }
+  for(let i=G.sticks.length-1;i>=0;i--){ const s=G.sticks[i]; s.t+=dt/0.16; if(s.t>1) G.sticks.splice(i,1); }
+  G.shake*=Math.pow(0.001,dt);
+}
+
+function setT(m){ ctx.setTransform(dpr*m.a,dpr*m.b,dpr*m.c,dpr*m.d,dpr*m.e,dpr*m.f); }
+function pathPoly(poly){ ctx.beginPath(); ctx.moveTo(poly[0].x,poly[0].y);
+  for(let i=1;i<poly.length;i++) ctx.lineTo(poly[i].x,poly[i].y); ctx.closePath(); }
+
+function draw(){
+  const L=LEVELS[G.li]||LEVELS[0];
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=L.bg; ctx.fillRect(0,0,CW,CH);
+  if(!G.view) return;
+  const shx=(R()-0.5)*G.shake, shy=(R()-0.5)*G.shake;
+  const V={...G.view, e:G.view.e+shx, f:G.view.f+shy};
+  const scl=G.viewScale;
+
+  // ground floor
+  setT(V);
+  if(G.floorCv){
+    ctx.save();
+    ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=24*scl; ctx.shadowOffsetY=10;
+    ctx.fillStyle='#000';
+    ctx.fillRect(G.ground.x0,G.ground.y0,G.ground.x1-G.ground.x0,G.ground.y1-G.ground.y0);
+    ctx.restore();
+    ctx.drawImage(G.floorCv,G.ground.x0,G.ground.y0,G.ground.x1-G.ground.x0,G.ground.y1-G.ground.y0);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=2/scl;
+    ctx.strokeRect(G.ground.x0,G.ground.y0,G.ground.x1-G.ground.x0,G.ground.y1-G.ground.y0);
+  }
+
+  // pieces
+  const night=L.night;
+  for(const p of G.pieces){
+    let m=V, alpha=1, lift=0;
+    if(p.anim){
+      const t=Math.min(1,p.anim.t);
+      lift=26*Math.sin(t*Math.PI*0.5);
+      const k=1+0.06*t;
+      const c=polyCentroid(p.poly);
+      const Mw={a:k,b:0,c:0,d:k,e:c.x*(1-k),f:c.y*(1-k)};
+      m=mmul(V,Mw); m={...m, f:m.f-lift};
+      alpha=t<0.5?1:1-(t-0.5)/0.5;
+    }
+    ctx.globalAlpha=alpha;
+    // side (thickness)
+    setT({...m, f:m.f+4});
+    pathPoly(p.poly);
+    ctx.fillStyle=night?'rgba(40,70,110,.9)':'rgba(120,165,200,.95)';
+    ctx.fill();
+    // top
+    setT(m);
+    pathPoly(p.poly);
+    const bb=p.poly.reduce((b,q)=>({x0:Math.min(b.x0,q.x),y0:Math.min(b.y0,q.y),x1:Math.max(b.x1,q.x),y1:Math.max(b.y1,q.y)}),{x0:1e9,y0:1e9,x1:-1e9,y1:-1e9});
+    const g=ctx.createLinearGradient(bb.x0,bb.y0,bb.x1,bb.y1);
+    if(night){ g.addColorStop(0,'rgba(160,195,230,.95)'); g.addColorStop(1,'rgba(90,125,170,.92)'); }
+    else { g.addColorStop(0,'rgba(228,244,253,.96)'); g.addColorStop(1,'rgba(168,207,233,.93)'); }
+    ctx.fillStyle=g; ctx.fill();
+    // sheen
+    ctx.save(); ctx.clip();
+    ctx.fillStyle='rgba(255,255,255,.18)';
+    ctx.beginPath();
+    ctx.ellipse((bb.x0+bb.x1)/2-(bb.x1-bb.x0)*0.18,(bb.y0+bb.y1)/2-(bb.y1-bb.y0)*0.22,(bb.x1-bb.x0)*0.34,(bb.y1-bb.y0)*0.16,-0.5,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    // outline
+    if(p.loose && !p.anim){
+      const pulse=0.5+0.5*Math.sin(performance.now()/240);
+      ctx.strokeStyle=`rgba(140,255,235,${0.55+0.4*pulse})`;
+      ctx.lineWidth=(2.6+1.4*pulse)/scl;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.4/scl; ctx.stroke();
+    }
+    // cracks
+    for(const e of p.edges){
+      ctx.beginPath(); ctx.moveTo(e.pts[0].x,e.pts[0].y);
+      for(let i=1;i<e.pts.length;i++) ctx.lineTo(e.pts[i].x,e.pts[i].y);
+      ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=3.4/scl; ctx.stroke();
+      ctx.strokeStyle=night?'rgba(8,18,36,.85)':'rgba(20,52,76,.8)'; ctx.lineWidth=1.5/scl; ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  // obstacles / props
+  for(const o of L.obstacles) drawProp(o,V,scl,night);
+  if(L.fence) drawFence(L,V,scl);
+
+  // night ambience
+  if(night){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle='rgba(8,12,30,.32)'; ctx.fillRect(0,0,CW,CH);
+    const lp=w2s({x:G.ground.x0+18,y:G.ground.y0+14});
+    const gl=ctx.createRadialGradient(lp.x,lp.y-70*scl,8,lp.x,lp.y-70*scl,210*scl);
+    gl.addColorStop(0,'rgba(255,230,160,.4)'); gl.addColorStop(1,'rgba(255,230,160,0)');
+    ctx.fillStyle=gl; ctx.fillRect(0,0,CW,CH);
+    ctx.strokeStyle='#39414f'; ctx.lineWidth=4*scl;
+    ctx.beginPath(); ctx.moveTo(lp.x,lp.y); ctx.lineTo(lp.x,lp.y-72*scl); ctx.stroke();
+    ctx.fillStyle='#ffe6a0';
+    ctx.beginPath(); ctx.arc(lp.x,lp.y-74*scl,5.5*scl,0,Math.PI*2); ctx.fill();
+  }
+
+  // screen-space fx
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  for(const q of G.particles){
+    ctx.globalAlpha=Math.max(0,1-q.t/q.life);
+    ctx.fillStyle=q.col;
+    ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s);
+  }
+  ctx.globalAlpha=1;
+  for(const s of G.sticks){
+    const ang=-1.25+0.85*Math.min(1,s.t);
+    ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(ang);
+    ctx.strokeStyle='#6b4a2f'; ctx.lineWidth=4.5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(4,-4); ctx.lineTo(30,-30); ctx.stroke();
+    ctx.strokeStyle='#4a3019'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(2,-2); ctx.lineTo(8,-8); ctx.stroke();
+    ctx.restore();
+  }
+  for(const f of G.floats){
+    ctx.globalAlpha=Math.max(0,1-f.t);
+    ctx.font='700 16px -apple-system,sans-serif';
+    ctx.fillStyle=f.col; ctx.textAlign='center';
+    ctx.fillText(f.txt,f.x,f.y-30*f.t);
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawProp(o,V,scl,night){
+  const lift=(h)=>({...V, f:V.f-h});
+  if(o.type==='table'){
+    setT(V); ctx.fillStyle='rgba(0,0,0,.28)';
+    ctx.beginPath(); ctx.arc(o.x,o.y,o.r*0.95,0,Math.PI*2); ctx.fill();
+    setT(lift(16*scl)); ctx.fillStyle='#7a4f28';
+    ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=2/scl; ctx.stroke();
+  } else if(o.type==='pot'){
+    setT(V); ctx.fillStyle='rgba(0,0,0,.28)';
+    ctx.beginPath(); ctx.arc(o.x,o.y,o.r*0.9,0,Math.PI*2); ctx.fill();
+    setT(lift(10*scl)); ctx.fillStyle='#b35a35';
+    ctx.beginPath(); ctx.arc(o.x,o.y,o.r*0.8,0,Math.PI*2); ctx.fill();
+    setT(lift(20*scl)); ctx.fillStyle='#3f7a3a';
+    ctx.beginPath(); ctx.arc(o.x-4,o.y-2,o.r*0.55,0,Math.PI*2);
+    ctx.arc(o.x+5,o.y+1,o.r*0.5,0,Math.PI*2);
+    ctx.arc(o.x,o.y+4,o.r*0.45,0,Math.PI*2); ctx.fill();
+  } else if(o.type==='bench'){
+    setT(V); ctx.fillStyle='rgba(0,0,0,.28)';
+    ctx.fillRect(o.x-o.r,o.y-o.r*0.45,o.r*2,o.r*0.9);
+    setT(lift(13*scl)); ctx.fillStyle='#8a5a2e';
+    ctx.fillRect(o.x-o.r,o.y-o.r*0.45,o.r*2,o.r*0.9);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=1.4/scl;
+    for(let k=1;k<4;k++){ const yy=o.y-o.r*0.45+k*(o.r*0.9/4);
+      ctx.beginPath(); ctx.moveTo(o.x-o.r,yy); ctx.lineTo(o.x+o.r,yy); ctx.stroke(); }
+  } else if(o.type==='bike'){
+    setT(V); ctx.fillStyle='rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.ellipse(o.x,o.y,o.r,o.r*0.5,0,0,Math.PI*2); ctx.fill();
+    setT(lift(9*scl)); ctx.strokeStyle='#27496d'; ctx.lineWidth=2.4/scl;
+    ctx.beginPath(); ctx.arc(o.x-o.r*0.55,o.y,o.r*0.45,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(o.x+o.r*0.55,o.y,o.r*0.45,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(o.x-o.r*0.55,o.y); ctx.lineTo(o.x,o.y-o.r*0.5);
+    ctx.lineTo(o.x+o.r*0.55,o.y); ctx.lineTo(o.x-o.r*0.1,o.y); ctx.stroke();
+  } else if(o.type==='car'){
+    setT(V); ctx.fillStyle='rgba(0,0,0,.35)';
+    ctx.fillRect(o.x-52,o.y-30,104,60);
+    setT(lift(14*scl)); ctx.fillStyle='#7d2f33';
+    roundRect(o.x-50,o.y-28,100,56,10); ctx.fill();
+    setT(lift(26*scl)); ctx.fillStyle='#94383e';
+    roundRect(o.x-34,o.y-19,68,38,8); ctx.fill();
+    ctx.fillStyle='rgba(180,215,240,.85)';
+    roundRect(o.x-28,o.y-14,24,28,4); ctx.fill();
+    roundRect(o.x+5,o.y-14,22,28,4); ctx.fill();
+  } else if(o.type==='post'){
+    setT(V); ctx.fillStyle='rgba(0,0,0,.3)';
+    ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2); ctx.fill();
+    const sb=mapply(V,{x:o.x,y:o.y});
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.strokeStyle='#aab2bd'; ctx.lineWidth=7*scl; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(sb.x,sb.y); ctx.lineTo(sb.x,sb.y-20*scl); ctx.stroke();
+    ctx.fillStyle='#d6dde6';
+    ctx.beginPath(); ctx.arc(sb.x,sb.y-21*scl,4*scl,0,Math.PI*2); ctx.fill();
+  }
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawFence(L,V,scl){
+  const gr=G.ground;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.strokeStyle='rgba(50,60,75,.85)'; ctx.lineCap='round';
+  const posts=[];
+  if(L.fence==='top'){
+    for(let x=gr.x0+8;x<=gr.x1-8;x+=28) posts.push({x,y:gr.y0+3});
+  } else if(L.fence==='right'){
+    for(let y=gr.y0+8;y<=gr.y1-8;y+=28) posts.push({x:gr.x1-3,y});
+  }
+  const tops=[];
+  for(const p of posts){ const s=mapply(V,p);
+    ctx.lineWidth=2.6*scl;
+    ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(s.x,s.y-24*scl); ctx.stroke();
+    tops.push({x:s.x,y:s.y-24*scl}); }
+  if(tops.length>1){ ctx.lineWidth=2*scl; ctx.beginPath();
+    ctx.moveTo(tops[0].x,tops[0].y);
+    for(const t of tops) ctx.lineTo(t.x,t.y); ctx.stroke(); }
+}
+
+// ===================== HUD =====================
+function updHud(){
+  const te=document.getElementById('time');
+  const m=Math.floor(G.time/60), s=Math.floor(G.time%60);
+  te.textContent=`${m}:${String(s).padStart(2,'0')}`;
+  te.classList.toggle('low',G.time<=10&&G.state==='play');
+  document.getElementById('score').innerHTML=`${G.score}<small>bodovi</small>`;
+}
+
+// ===================== INPUT =====================
+cv.addEventListener('pointerdown',(ev)=>{
+  SFX.ensure();
+  if(G.state!=='play') return;
+  ev.preventDefault();
+  const sp={x:ev.clientX,y:ev.clientY};
+  const wp=s2w(sp);
+  doStrike(wp,sp);
+},{passive:false});
+
+// ===================== BUTTONS =====================
+function showIntro(i){
+  G.li=i;
+  const L=LEVELS[i];
+  document.getElementById('introTitle').textContent=`Level ${i+1}: ${L.name}`;
+  document.getElementById('introText').innerHTML=L.intro+`<br><br>⏱ Vrijeme: <b>${TIMES_HINT[i]}</b>`;
+  show('ovIntro'); G.state='intro';
+  fitView(); buildFloor(); // so background renders behind overlay
+}
+document.getElementById('mute').onclick=(e)=>{ SFX.ensure();
+  const m=SFX.toggle(); e.currentTarget.textContent=m?'🔇':'🔊'; };
+document.getElementById('btnStart').onclick=()=>{ SFX.ensure(); SFX.click(); hide('ovMenu'); G.score=0; showIntro(0); };
+document.getElementById('btnGo').onclick=()=>{ SFX.ensure(); SFX.click(); hide('ovIntro'); startLevel(G.li); };
+document.getElementById('btnNext').onclick=()=>{ SFX.ensure(); SFX.click(); hide('ovDone'); showIntro(G.li+1); };
+document.getElementById('btnRetry').onclick=()=>{ SFX.ensure(); SFX.click(); hide('ovOver'); G.score=G.levelStartScore; showIntro(G.li); };
+document.getElementById('btnAgain').onclick=()=>{ SFX.ensure(); SFX.click(); hide('ovWin'); G.score=0; showIntro(0); };
+
+// ===================== MAIN LOOP =====================
+setSeed(Date.now()%2147483647);
+resize();
+function loop(t){
+  const dt=Math.min(0.05,(t-G.lastT)/1000)||0.016;
+  G.lastT=t;
+  if(G.state==='play'||G.state==='done'||G.state==='over'||G.state==='intro'||G.state==='win') update(G.state==='play'?dt:Math.min(dt,0.05));
+  draw(); updHud();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
